@@ -215,7 +215,6 @@ function eventCard(event, now) {
   card.querySelector(".event-area").textContent = areaText(event);
   card.querySelector(".event-title").textContent = event.title;
   card.querySelector(".event-when").textContent = dateText(event);
-  card.querySelector(".event-venue").textContent = event.address || event.venue;
   card.querySelector(".event-price").textContent = priceText(event);
   const status = statusFor(event, now);
   const badge = card.querySelector(".status-pill");
