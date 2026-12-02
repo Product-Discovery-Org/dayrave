@@ -21,6 +21,7 @@ const dateFormat = new Intl.DateTimeFormat("ko-KR", { timeZone: kst, month: "lon
 const clockFormat = new Intl.DateTimeFormat("en-GB", { timeZone: kst, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const weekdayFormat = new Intl.DateTimeFormat("en-GB", { timeZone: kst, weekday: "short" });
 const amountFormat = new Intl.NumberFormat("ko-KR");
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 const ui = {
   list: document.querySelector("#event-list"),
@@ -126,7 +127,6 @@ function updateFavorite(button, event) {
   button.setAttribute("aria-pressed", String(isSaved));
   button.setAttribute("aria-label", `${event.title} ${label} · ${totalLabel}`);
   button.title = totalLabel;
-  button.querySelector(".favorite-heart").textContent = isSaved ? "♥" : "♡";
   button.querySelector(".favorite-count").textContent = count === undefined ? "—" : amountFormat.format(count);
   const labelElement = button.querySelector(".favorite-label");
   if (labelElement) labelElement.textContent = label;
@@ -221,7 +221,6 @@ function eventCard(event, now) {
   const badge = card.querySelector(".status-pill");
   badge.textContent = states[status];
   badge.dataset.state = status;
-  card.querySelector(".detail-button").setAttribute("aria-label", `${event.title} 상세`);
   fillTags(card.querySelector(".event-tags"), event);
   updateFavorite(card.querySelector(".favorite-button"), event);
   return card;
@@ -243,7 +242,7 @@ function setEmpty(hasFilters) {
   ui.emptyAction.dataset.target = hasFilters ? "reset" : currentView === "upcoming" ? "archive" : "upcoming";
 }
 
-function render() {
+function render({ animate = false } = {}) {
   const now = Date.now();
   const region = ui.region.value;
   const query = ui.search.value.trim().toLocaleLowerCase("ko-KR");
@@ -259,6 +258,7 @@ function render() {
   });
   const order = currentView === "archive" ? -1 : 1;
   result.sort((a, b) => order * (asDate(a.startsAt) - asDate(b.startsAt)));
+  ui.list.classList.toggle("is-updating", animate);
   ui.list.replaceChildren(...result.map(event => eventCard(event, now)));
   ui.count.textContent = `${views[currentView]} ${result.length}건`;
   ui.savedCount.textContent = String(saved.size);
@@ -296,13 +296,21 @@ function toggleFavorite(event, restoreCardFocus) {
   toastTimer = setTimeout(() => { ui.toast.textContent = ""; }, 2500);
   render();
   if (ui.dialog.open) updateFavorite(ui.detailSave, event);
-  if (restoreCardFocus) focusCard(event.id, ".favorite-button");
+  const button = restoreCardFocus ? focusCard(event.id, ".favorite-button") : ui.detailSave;
+  if (!wasSaved && !reducedMotion.matches) {
+    button?.querySelector(".favorite-heart")?.animate(
+      [{ transform: "scale(.86)" }, { transform: "scale(1.2)", offset: .58 }, { transform: "scale(1)" }],
+      { duration: 270, easing: "ease-out" },
+    );
+  }
   void syncSaves();
 }
 
 function focusCard(id, selector) {
   const card = [...ui.list.children].find(item => item.dataset.eventId === id);
-  (card?.querySelector(selector) || ui.heading).focus({ preventScroll: true });
+  const button = card?.querySelector(selector);
+  (button || ui.heading).focus({ preventScroll: true });
+  return button;
 }
 
 function showDetails(event) {
@@ -345,7 +353,7 @@ function changeView(scroll) {
   const nextView = matched || "upcoming";
   if (currentView !== nextView) resetFilters();
   currentView = nextView;
-  render();
+  render({ animate: true });
   if (scroll && matched) {
     ui.directory.scrollIntoView();
     ui.heading.focus({ preventScroll: true });
@@ -355,6 +363,73 @@ function changeView(scroll) {
 function navigate(view) {
   if (location.hash === hashes[view]) changeView(true);
   else location.hash = hashes[view];
+}
+
+function setupHeroCarousel() {
+  const carousel = document.querySelector("#hero-carousel");
+  const controls = carousel.querySelector(".carousel-controls");
+  const slides = [...carousel.querySelectorAll(".hero-image")];
+  const dots = [...controls.querySelectorAll(".carousel-dot")];
+  const toggle = controls.querySelector(".carousel-toggle");
+  let activeIndex = 0;
+  let playing = !reducedMotion.matches;
+  let inView = false;
+  let hovered = false;
+  let timer;
+
+  function showSlide(index) {
+    activeIndex = index;
+    slides.forEach((slide, position) => {
+      const active = position === activeIndex;
+      slide.classList.toggle("is-active", active);
+      slide.setAttribute("aria-hidden", String(!active));
+      dots[position].setAttribute("aria-pressed", String(active));
+    });
+  }
+
+  function schedule() {
+    clearTimeout(timer);
+    if (!playing || !inView || hovered || document.hidden) return;
+    timer = setTimeout(() => {
+      showSlide((activeIndex + 1) % slides.length);
+      schedule();
+    }, 6500);
+  }
+
+  function setPlaying(value) {
+    playing = value;
+    toggle.dataset.paused = String(!playing);
+    toggle.setAttribute("aria-label", playing ? "사진 자동 전환 멈추기" : "사진 자동 전환 재생");
+    schedule();
+  }
+
+  dots.forEach((dot, index) => dot.addEventListener("click", () => {
+    setPlaying(false);
+    showSlide(index);
+  }));
+  toggle.addEventListener("click", () => setPlaying(!playing));
+  carousel.addEventListener("focusin", event => {
+    if (event.target.matches(":focus-visible")) setPlaying(false);
+  });
+  carousel.addEventListener("pointerenter", event => {
+    hovered = event.pointerType === "mouse";
+    schedule();
+  });
+  carousel.addEventListener("pointerleave", () => {
+    hovered = false;
+    schedule();
+  });
+  document.addEventListener("visibilitychange", schedule);
+  reducedMotion.addEventListener("change", event => {
+    if (event.matches) setPlaying(false);
+  });
+  new IntersectionObserver(([entry]) => {
+    inView = entry.intersectionRatio >= .2;
+    schedule();
+  }, { threshold: .2 }).observe(carousel);
+
+  controls.hidden = false;
+  setPlaying(playing);
 }
 
 const regions = [...new Set(events.map(event => event.region))];
@@ -367,14 +442,14 @@ for (const link of ui.links) link.addEventListener("click", event => {
 });
 for (const control of ui.controls) control.addEventListener("click", () => {
   category = control.dataset.category;
-  render();
+  render({ animate: true });
 });
-ui.region.addEventListener("change", render);
+ui.region.addEventListener("change", () => render({ animate: true }));
 ui.search.addEventListener("input", render);
 ui.emptyAction.addEventListener("click", () => {
   if (ui.emptyAction.dataset.target === "reset") {
     resetFilters();
-    render();
+    render({ animate: true });
     ui.controls[0].focus();
   } else navigate(ui.emptyAction.dataset.target);
 });
@@ -405,5 +480,6 @@ document.addEventListener("visibilitychange", () => {
   if (!ui.dialog.open) render();
   void syncSaves();
 });
+setupHeroCarousel();
 changeView(Boolean(location.hash));
 void syncSaves();
