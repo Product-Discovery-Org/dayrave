@@ -274,12 +274,13 @@ function render({ animate = false } = {}) {
   ui.count.textContent = `${views[currentView]} ${resultCount}`;
   ui.empty.hidden = result.length > 0;
   if (!result.length) setEmpty(hasFilters);
+  const upcomingTotal = events.filter(event => !hasEnded(event, now)).length;
+  const totals = { upcoming: upcomingTotal, archive: events.length - upcomingTotal, saved: saved.size };
   for (const link of ui.links) {
     if (link.classList.contains("primary-button")) continue;
-    const active = link.dataset.view === currentView;
-    const badge = link.querySelector(".view-count");
-    badge.hidden = !active;
-    if (active) badge.textContent = resultCount;
+    const view = link.dataset.view;
+    const active = view === currentView;
+    link.querySelector(".view-count").textContent = active ? resultCount : `${amountFormat.format(totals[view])}건`;
     if (active) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }

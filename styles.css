@@ -152,7 +152,21 @@ ul { list-style: none; padding: 0; }
 }
 .view-tabs a:hover { background: var(--raised); }
 .view-tabs a[aria-current="page"] { background: #303a1d; border-color: #5b6f33; color: var(--lime); }
-.view-count { padding: 2px 7px; border-radius: 5px; background: var(--ink); color: var(--lime-ink); font-size: 13px; font-weight: 850; font-variant-numeric: tabular-nums; }
+.view-count {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #ffffff14;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.view-count:empty { display: none; }
+.view-tabs a[aria-current="page"] .view-count {
+  background: #4e5d23;
+  background: color-mix(in srgb, var(--lime) 18%, transparent);
+  color: var(--lime);
+}
 .directory-note { margin-top: 12px; color: var(--muted); font-size: 14px; line-height: 1.55; word-break: keep-all; }
 .directory-note a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .filter-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 22px; margin-bottom: 20px; }
