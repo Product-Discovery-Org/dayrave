@@ -288,6 +288,10 @@ function render({ animate = false } = {}) {
   for (const control of ui.controls) control.setAttribute("aria-pressed", String(control.dataset.category === category));
 }
 
+function trackEventAction(name, eventId) {
+  if (eventId) window.gtag?.("event", name, { dayrave_event_id: eventId });
+}
+
 function toggleFavorite(event, restoreCardFocus) {
   let syncState;
   try {
@@ -313,6 +317,7 @@ function toggleFavorite(event, restoreCardFocus) {
   render();
   if (ui.dialog.open) updateFavorite(ui.detailSave, event);
   const button = restoreCardFocus ? focusCard(event.id, ".favorite-button") : ui.detailSave;
+  if (!wasSaved && persisted) trackEventAction("event_save", event.id);
   if (!wasSaved && !reducedMotion.matches) {
     button?.querySelector(".favorite-heart")?.animate(
       [{ transform: "scale(.86)" }, { transform: "scale(1.2)", offset: .58 }, { transform: "scale(1)" }],
@@ -356,6 +361,7 @@ function showDetails(event) {
   updateFavorite(ui.detailSave, event);
   ui.dialog.showModal();
   ui.dialog.scrollTop = 0;
+  trackEventAction("event_detail_open", event.id);
 }
 
 function resetFilters() {
@@ -527,6 +533,7 @@ ui.list.addEventListener("click", event => {
   else showDetails(selected);
 });
 ui.detailSave.addEventListener("click", () => toggleFavorite(byId.get(openEventId), false));
+ui.detailSource.addEventListener("click", () => trackEventAction("official_link_click", openEventId));
 ui.dialog.addEventListener("close", () => {
   focusCard(openEventId, ".event-title");
   openEventId = undefined;
