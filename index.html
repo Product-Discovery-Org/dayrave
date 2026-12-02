@@ -24,9 +24,8 @@
   <main class="wrap">
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <p class="eyebrow"><span class="small-line" aria-hidden="true"></span>국내 낮 레이브 가이드</p>
-        <h1 class="hero-title" id="hero-title">밤 대신 <span>낮</span>,<br> 술 대신 <span>비트</span>.</h1>
-        <p class="hero-description">모닝·커피·러닝 레이브까지, 놓치기 쉬운 일정과 공식 신청 링크를 한곳에서.</p>
+        <h1 class="hero-title" id="hero-title"><span>낮</span>에 모여,<br> <span>비트</span>에 맞춰.</h1>
+        <p class="hero-description">레이브 일정부터 신청 링크까지, 한곳에서.</p>
         <a class="primary-button" href="#events" data-view="upcoming">다가오는 행사 보기</a>
       </div>
       <div class="hero-art" id="hero-carousel" role="group" aria-label="레이브 사진">
@@ -50,6 +49,8 @@
           <a href="#archive" data-view="archive">지난 행사<span class="view-count" aria-hidden="true" hidden></span></a>
           <a href="#saved" data-view="saved">저장한 행사<span class="view-count" aria-hidden="true" hidden></span></a>
         </nav>
+        <p class="directory-note" data-view-note="upcoming">접수 상태와 변경 사항은 주최자 공고에서 확인해 주세요.</p>
+        <p class="directory-note" data-view-note="saved" hidden>저장한 행사는 이 브라우저에서 볼 수 있어요.</p>
       </div>
       <div class="filter-bar">
         <div class="tag-filters" aria-label="행사 유형">
@@ -78,8 +79,9 @@
         <button class="secondary-button" id="empty-action" type="button"></button>
       </div>
       <noscript lang="ko">
-        행사 목록을 열려면 자바스크립트를 켜 주세요.
-        <a href="https://events.tinder.com/ko/events/seoul/seoul/">공식 서울 행사 목록</a>
+        <p class="directory-note">행사 목록을 열려면 자바스크립트를 켜 주세요.
+          <a href="https://events.tinder.com/ko/events/seoul/seoul/">Tinder Events 서울 페이지</a>
+        </p>
       </noscript>
     </section>
   </main>
@@ -87,7 +89,7 @@
   <footer class="site-footer">
     <div class="wrap footer-inner">
       <a class="wordmark" href="#"><span class="record-mark" aria-hidden="true"></span><span>DAYRAVE<span class="wordmark-period">.</span></span></a>
-      <p>일정과 접수 상태는 주최자 공고에서 다시 확인해 주세요.</p>
+      <p class="footer-contact"><span>문의</span> <a href="mailto:lim70kr38@gmail.com">lim70kr38@gmail.com</a></p>
     </div>
   </footer>
 
@@ -106,7 +108,7 @@
         <div class="event-card-footer">
           <div class="event-facts"><span class="status-pill"></span><span class="event-price"></span></div>
           <button class="favorite-button" type="button" aria-pressed="false">
-            <span class="favorite-heart" aria-hidden="true"></span><span class="favorite-count" aria-hidden="true">—</span>
+            <span class="favorite-heart" aria-hidden="true"></span><span class="favorite-count" aria-hidden="true" hidden></span>
           </button>
         </div>
       </div>
@@ -133,7 +135,7 @@
       <div class="dialog-actions">
         <a class="primary-button" id="detail-source" target="_blank" rel="noopener noreferrer"><span></span><span aria-hidden="true">↗</span></a>
         <button class="secondary-button favorite-button" id="detail-save" type="button" aria-pressed="false">
-          <span class="favorite-heart" aria-hidden="true"></span><span class="favorite-label">행사 저장</span><span class="favorite-count" aria-hidden="true">—</span>
+          <span class="favorite-heart" aria-hidden="true"></span><span class="favorite-label">행사 저장</span>
         </button>
       </div>
     </div>

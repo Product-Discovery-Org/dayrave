@@ -32,6 +32,7 @@ const ui = {
   region: document.querySelector("#region"),
   search: document.querySelector("#search"),
   links: document.querySelectorAll("[data-view]"),
+  viewNotes: document.querySelectorAll("[data-view-note]"),
   controls: document.querySelectorAll("[data-category]"),
   empty: document.querySelector("#empty-state"),
   emptyTitle: document.querySelector("#empty-title"),
@@ -120,13 +121,18 @@ function fillTags(element, event) {
 
 function updateFavorite(button, event) {
   const isSaved = saved.has(event.id);
-  const count = counts[event.id];
   const label = isSaved ? "저장 취소" : "행사 저장";
-  const totalLabel = count === undefined ? "저장 수를 불러올 수 없음" : `전체 저장 ${amountFormat.format(count)}건`;
   button.setAttribute("aria-pressed", String(isSaved));
-  button.setAttribute("aria-label", `${event.title} ${label} · ${totalLabel}`);
-  button.title = totalLabel;
-  button.querySelector(".favorite-count").textContent = count === undefined ? "—" : amountFormat.format(count);
+  const countBadge = button.querySelector(".favorite-count");
+  const count = countBadge ? counts[event.id] : undefined;
+  const formattedCount = count === undefined ? "" : amountFormat.format(count);
+  const totalLabel = formattedCount ? `전체 저장 ${formattedCount}건` : "";
+  button.setAttribute("aria-label", totalLabel ? `${event.title} ${label} · ${totalLabel}` : `${event.title} ${label}`);
+  if (countBadge) {
+    countBadge.hidden = count === undefined;
+    countBadge.textContent = formattedCount;
+    button.title = totalLabel;
+  }
   const labelElement = button.querySelector(".favorite-label");
   if (labelElement) labelElement.textContent = label;
 }
@@ -277,6 +283,7 @@ function render({ animate = false } = {}) {
     if (active) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
+  for (const note of ui.viewNotes) note.hidden = note.dataset.viewNote !== currentView;
   for (const control of ui.controls) control.setAttribute("aria-pressed", String(control.dataset.category === category));
 }
 
@@ -344,7 +351,7 @@ function showDetails(event) {
   ui.detailNote.hidden = !event.note;
   ui.sourceCredit.textContent = `출처 · ${event.sourceName} · ${event.sourceKind}`;
   ui.detailSource.href = event.sourceUrl;
-  ui.detailSource.firstElementChild.textContent = status === "announced" ? "공식 신청 정보 보기" : "출처 페이지 보기";
+  ui.detailSource.firstElementChild.textContent = status === "announced" ? "공식 신청 정보 보기" : "원문 보기";
   updateFavorite(ui.detailSave, event);
   ui.dialog.showModal();
   ui.dialog.scrollTop = 0;
