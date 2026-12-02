@@ -287,7 +287,15 @@ ul { list-style: none; padding: 0; }
 .close-button:hover { color: var(--lime); }
 .detail-area { padding-right: 45px; color: var(--lime); font-size: 12px; font-weight: 750; }
 .site-dialog h2 { margin-top: 7px; padding-right: 24px; font-size: clamp(27px, 5vw, 37px); font-weight: 850; letter-spacing: -.057em; line-height: 1.15; }
-.detail-description { margin-block: 15px; color: var(--muted); font-size: 15px; line-height: 1.55; }
+.detail-description {
+  margin-block: 15px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.55;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+}
 .detail-facts { margin: 0; border-top: 1px solid var(--line); }
 .detail-facts div { display: grid; grid-template-columns: 74px 1fr; gap: 8px; padding-block: 8px; border-bottom: 1px solid var(--line); font-size: 14px; line-height: 1.4; }
 .detail-facts div[hidden] { display: none; }
