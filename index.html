@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#121311">
+  <meta name="description" content="국내 모닝·커피·러닝 레이브의 일정과 공식 신청 정보를 찾아보세요.">
+  <title>DAYRAVE — 국내 낮 레이브 일정</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="events.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#events">행사 목록으로 건너뛰기</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="wordmark" href="#" aria-label="DAYRAVE 처음으로">
+        <span class="record-mark" aria-hidden="true"></span><span>DAYRAVE<span class="wordmark-period">.</span></span>
+      </a>
+      <nav class="global-nav" aria-label="주 메뉴">
+        <a href="#events" data-view="upcoming">다가오는 행사</a>
+        <a href="#archive" data-view="archive">지난 행사</a>
+      </nav>
+      <a class="saved-link" href="#saved" data-view="saved">
+        <span aria-hidden="true">☆</span> 저장함 <span class="saved-count" aria-label="저장 행사 수">0</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="small-line" aria-hidden="true"></span>국내 낮 레이브 가이드</p>
+        <h1 class="hero-title" id="hero-title">낮에 춤추는<br>사람들<span>.</span></h1>
+        <p class="hero-description">모닝 레이브부터 커피·러닝 레이브까지.<br class="desktop-break"> 가까운 행사와 공식 신청 정보를 한곳에서.</p>
+        <a class="primary-button" href="#events" data-view="upcoming">다가오는 행사 보기 <span aria-hidden="true">↓</span></a>
+      </div>
+      <figure class="hero-art">
+        <img class="hero-image" src="assets/daytime-rave.webp" alt="햇살이 들어오는 카페에서 DJ 음악에 맞춰 춤추는 사람들" fetchpriority="high" width="1536" height="1024">
+        <figcaption>연출 이미지</figcaption>
+      </figure>
+    </section>
+
+    <section class="directory" id="events" aria-labelledby="directory-title">
+      <div class="directory-heading">
+        <div>
+          <h2 id="directory-title" tabindex="-1">행사 일정</h2>
+          <div class="view-tabs" aria-label="행사 목록 선택">
+            <a href="#events" data-view="upcoming">다가오는 행사</a>
+            <a href="#archive" data-view="archive">지난 행사</a>
+            <a href="#saved" data-view="saved">저장한 행사</a>
+          </div>
+        </div>
+        <p class="check-date">공개 공고 확인 <time id="checked-at" datetime="2026-12-02">2026.12.02</time></p>
+      </div>
+      <div class="filter-bar">
+        <div class="tag-filters" aria-label="행사 유형">
+          <button type="button" data-category="all" aria-pressed="true">전체</button>
+          <button type="button" data-category="morning" aria-pressed="false">모닝 레이브</button>
+          <button type="button" data-category="coffee" aria-pressed="false">커피 레이브</button>
+          <button type="button" data-category="running" aria-pressed="false">러닝 레이브</button>
+        </div>
+        <div class="search-filters">
+          <label class="select-box">
+            <span class="sr-only">지역</span>
+            <select id="region"><option value="all">모든 지역</option></select>
+          </label>
+          <label class="search-box">
+            <span class="search-icon" aria-hidden="true"></span>
+            <span class="sr-only">행사명·장소 검색</span>
+            <input id="search" type="search" placeholder="행사명·장소 검색" autocomplete="off">
+          </label>
+        </div>
+      </div>
+      <p class="results-count" id="results-count" role="status" aria-live="polite"></p>
+      <ul class="event-list" id="event-list"></ul>
+      <div class="empty-state" id="empty-state" hidden>
+        <h3 id="empty-title"></h3>
+        <p id="empty-description"></p>
+        <button class="secondary-button" id="empty-action" type="button"></button>
+      </div>
+      <noscript lang="ko">
+        행사 목록을 열려면 자바스크립트를 켜 주세요.
+        <a href="https://events.tinder.com/ko/events/seoul/seoul/">공식 서울 행사 목록</a>
+      </noscript>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <a class="wordmark" href="#"><span class="record-mark" aria-hidden="true"></span><span>DAYRAVE<span class="wordmark-period">.</span></span></a>
+      <p>일정과 접수 상태는 주최자 공고에서 다시 확인해 주세요.</p>
+    </div>
+  </footer>
+
+  <template id="event-template">
+    <li class="event-card">
+      <div class="date-ticket" aria-hidden="true">
+        <span class="ticket-month"></span>
+        <span class="ticket-day"></span>
+        <span class="ticket-weekday"></span>
+      </div>
+      <div class="event-card-content">
+        <div class="event-card-top">
+          <p class="event-area"></p>
+          <button class="favorite-button" type="button" aria-pressed="false"><span aria-hidden="true">☆</span></button>
+        </div>
+        <h3><button class="event-title" type="button"></button></h3>
+        <p class="event-when"></p>
+        <p class="event-venue"></p>
+        <ul class="event-tags" aria-label="행사 유형"></ul>
+        <div class="event-card-footer">
+          <div class="event-facts"><span class="status-pill"></span><span class="event-price"></span></div>
+          <button class="detail-button" type="button">상세 <span aria-hidden="true">↗</span></button>
+        </div>
+      </div>
+    </li>
+  </template>
+
+  <dialog class="event-dialog" id="event-dialog" aria-labelledby="detail-title">
+    <div class="dialog-body">
+      <form method="dialog" class="close-form"><button class="close-button" aria-label="상세 닫기" autofocus>×</button></form>
+      <p class="detail-area" id="detail-area"></p>
+      <h2 id="detail-title"></h2>
+      <ul class="event-tags" id="detail-tags" aria-label="행사 유형"></ul>
+      <p class="detail-description" id="detail-description"></p>
+      <dl class="detail-facts">
+        <div><dt>일시</dt><dd id="detail-date"></dd></div>
+        <div><dt>장소</dt><dd id="detail-venue"></dd></div>
+        <div><dt>참가비</dt><dd id="detail-price"></dd></div>
+        <div><dt>참가 조건</dt><dd id="detail-rules"></dd></div>
+        <div><dt>접수 상태</dt><dd id="detail-status"></dd></div>
+      </dl>
+      <p class="detail-note" id="detail-note"></p>
+      <div class="dialog-actions">
+        <a class="primary-button" id="detail-source" target="_blank" rel="noopener noreferrer"><span></span><span aria-hidden="true">↗</span></a>
+        <button class="secondary-button" id="detail-save" type="button" aria-pressed="false"></button>
+      </div>
+      <section class="event-board" aria-labelledby="board-title">
+        <div class="board-heading">
+          <h3 id="board-title">같이 갈 사람</h3>
+          <span class="board-local">이 브라우저에만 저장</span>
+        </div>
+        <p class="board-description" id="board-description"></p>
+        <form class="board-form" id="board-form">
+          <div class="board-fields">
+            <label for="board-kind">글 유형
+              <select id="board-kind" name="kind">
+                <option value="companion">동행 모집</option>
+                <option value="comment">댓글</option>
+              </select>
+            </label>
+            <label for="board-name">닉네임 <span>(선택)</span>
+              <input id="board-name" name="name" type="text" placeholder="익명" maxlength="16">
+            </label>
+          </div>
+          <label for="board-message">내용</label>
+          <textarea id="board-message" name="message" rows="2" maxlength="240" required></textarea>
+          <div class="board-actions">
+            <p class="board-feedback" id="board-feedback" role="status"></p>
+            <button class="secondary-button" type="submit">글 남기기</button>
+          </div>
+        </form>
+        <p class="board-empty" id="board-empty">아직 남긴 글이 없어요.</p>
+        <ul class="board-posts" id="board-posts" aria-label="이 행사에 남긴 글"></ul>
+      </section>
+    </div>
+  </dialog>
+
+  <p class="toast" id="toast" role="status" aria-live="polite"></p>
+</body>
+</html>
