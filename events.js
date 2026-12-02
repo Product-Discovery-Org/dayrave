@@ -21,7 +21,6 @@ globalThis.DAYRAVE_CATALOG = {
       "rules": "만 19세 이상 · 사전 신청 후 추첨",
       "description": "성수의 음악 공간에서 DJ 셋과 라이브 기타를 듣고 커피를 곁들이는 주말 오전 파티.",
       "registration": "announced",
-      "note": "사전 신청 마감은 12월 2일 13:00으로 공지됐습니다.",
       "sourceName": "Tinder Events",
       "sourceKind": "공식 행사 페이지",
       "sourceUrl": "https://events.tinder.com/ko/events/seoul/seoul/by-project120130-tinder-88f4be86-fd76-4988-a4b6-59c15648ba84/",
@@ -116,7 +115,6 @@ globalThis.DAYRAVE_CATALOG = {
       "startsAt": "2026-11-08T13:00:00+09:00",
       "endsAt": "2026-11-08T16:00:00+09:00",
       "tags": [
-        "coffee",
         "running"
       ],
       "theme": "daytime",
@@ -137,7 +135,7 @@ globalThis.DAYRAVE_CATALOG = {
       "region": "부산",
       "district": "영도",
       "venue": "피아크 아트홀",
-      "address": "부산 영도구 동삼동 피아크",
+      "address": "부산 영도구 해양로195번길 180",
       "startsAt": "2026-10-24T09:30:00+09:00",
       "endsAt": "2026-10-24T14:00:00+09:00",
       "tags": [

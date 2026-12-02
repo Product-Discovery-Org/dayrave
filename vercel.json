@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "",
+  "installCommand": "npm ci",
   "buildCommand": "mkdir -p dist/assets && cp index.html app.js events.js styles.css dist/ && cp assets/daytime-rave.webp dist/assets/",
   "outputDirectory": "dist"
 }

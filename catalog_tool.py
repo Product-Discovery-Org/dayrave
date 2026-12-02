@@ -73,7 +73,7 @@ def audit(catalog, now):
         if not re.fullmatch(r"[a-z0-9][a-z0-9-]+", event_id) or event_id in ids:
             raise ValueError(f"invalid or duplicate id: {event_id}")
         ids.add(event_id)
-        for field in ("title", "organizer", "region", "venue", "description", "rules", "note",
+        for field in ("title", "organizer", "region", "venue", "description", "rules",
                       "sourceName", "sourceKind", "theme"):
             if not isinstance(event[field], str) or not event[field].strip():
                 raise ValueError(f"{event_id}: missing {field}")

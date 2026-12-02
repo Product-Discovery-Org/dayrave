@@ -22,7 +22,7 @@
         <a href="#archive" data-view="archive">지난 행사</a>
       </nav>
       <a class="saved-link" href="#saved" data-view="saved">
-        <span aria-hidden="true">☆</span> 저장함 <span class="saved-count" aria-label="저장 행사 수">0</span>
+        <span aria-hidden="true">♡</span> 저장함 <span class="saved-count" aria-label="내 저장 행사 수">0</span>
       </a>
     </div>
   </header>
@@ -37,7 +37,6 @@
       </div>
       <figure class="hero-art">
         <img class="hero-image" src="assets/daytime-rave.webp" alt="햇살이 들어오는 카페에서 DJ 음악에 맞춰 춤추는 사람들" fetchpriority="high" width="1536" height="1024">
-        <figcaption>연출 이미지</figcaption>
       </figure>
     </section>
 
@@ -51,7 +50,6 @@
             <a href="#saved" data-view="saved">저장한 행사</a>
           </div>
         </div>
-        <p class="check-date">공개 공고 확인 <time id="checked-at" datetime="2026-12-02">2026.12.02</time></p>
       </div>
       <div class="filter-bar">
         <div class="tag-filters" aria-label="행사 유형">
@@ -103,7 +101,9 @@
       <div class="event-card-content">
         <div class="event-card-top">
           <p class="event-area"></p>
-          <button class="favorite-button" type="button" aria-pressed="false"><span aria-hidden="true">☆</span></button>
+          <button class="favorite-button" type="button" aria-pressed="false">
+            <span class="favorite-heart" aria-hidden="true">♡</span><span class="favorite-count" aria-hidden="true">—</span>
+          </button>
         </div>
         <h3><button class="event-title" type="button"></button></h3>
         <p class="event-when"></p>
@@ -123,47 +123,23 @@
       <p class="detail-area" id="detail-area"></p>
       <h2 id="detail-title"></h2>
       <ul class="event-tags" id="detail-tags" aria-label="행사 유형"></ul>
-      <p class="detail-description" id="detail-description"></p>
       <dl class="detail-facts">
         <div><dt>일시</dt><dd id="detail-date"></dd></div>
+        <div id="detail-deadline-row" hidden><dt>신청 마감</dt><dd><time id="detail-deadline"></time></dd></div>
         <div><dt>장소</dt><dd id="detail-venue"></dd></div>
         <div><dt>참가비</dt><dd id="detail-price"></dd></div>
         <div><dt>참가 조건</dt><dd id="detail-rules"></dd></div>
         <div><dt>접수 상태</dt><dd id="detail-status"></dd></div>
       </dl>
+      <p class="detail-description" id="detail-description"></p>
       <p class="detail-note" id="detail-note"></p>
+      <p class="detail-source-credit" id="detail-source-credit"></p>
       <div class="dialog-actions">
         <a class="primary-button" id="detail-source" target="_blank" rel="noopener noreferrer"><span></span><span aria-hidden="true">↗</span></a>
-        <button class="secondary-button" id="detail-save" type="button" aria-pressed="false"></button>
+        <button class="secondary-button favorite-button" id="detail-save" type="button" aria-pressed="false">
+          <span class="favorite-heart" aria-hidden="true">♡</span><span class="favorite-label">행사 저장</span><span class="favorite-count" aria-hidden="true">—</span>
+        </button>
       </div>
-      <section class="event-board" aria-labelledby="board-title">
-        <div class="board-heading">
-          <h3 id="board-title">같이 갈 사람</h3>
-          <span class="board-local">이 브라우저에만 저장</span>
-        </div>
-        <p class="board-description" id="board-description"></p>
-        <form class="board-form" id="board-form">
-          <div class="board-fields">
-            <label for="board-kind">글 유형
-              <select id="board-kind" name="kind">
-                <option value="companion">동행 모집</option>
-                <option value="comment">댓글</option>
-              </select>
-            </label>
-            <label for="board-name">닉네임 <span>(선택)</span>
-              <input id="board-name" name="name" type="text" placeholder="익명" maxlength="16">
-            </label>
-          </div>
-          <label for="board-message">내용</label>
-          <textarea id="board-message" name="message" rows="2" maxlength="240" required></textarea>
-          <div class="board-actions">
-            <p class="board-feedback" id="board-feedback" role="status"></p>
-            <button class="secondary-button" type="submit">글 남기기</button>
-          </div>
-        </form>
-        <p class="board-empty" id="board-empty">아직 남긴 글이 없어요.</p>
-        <ul class="board-posts" id="board-posts" aria-label="이 행사에 남긴 글"></ul>
-      </section>
     </div>
   </dialog>
 

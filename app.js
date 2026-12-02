@@ -6,7 +6,6 @@ const byId = new Map(events.map(event => [event.id, event]));
 const tags = { morning: "모닝 레이브", coffee: "커피 레이브", running: "러닝 레이브" };
 const views = { upcoming: "다가오는 행사", archive: "지난 행사", saved: "저장한 행사" };
 const hashes = { upcoming: "#events", archive: "#archive", saved: "#saved" };
-const postKinds = { companion: "동행 모집", comment: "댓글" };
 const states = {
   announced: "모집 공고",
   closed: "신청 마감",
@@ -44,26 +43,23 @@ const ui = {
   detailTags: document.querySelector("#detail-tags"),
   detailDescription: document.querySelector("#detail-description"),
   detailDate: document.querySelector("#detail-date"),
+  deadlineRow: document.querySelector("#detail-deadline-row"),
+  deadline: document.querySelector("#detail-deadline"),
   detailVenue: document.querySelector("#detail-venue"),
   detailPrice: document.querySelector("#detail-price"),
   detailRules: document.querySelector("#detail-rules"),
   detailStatus: document.querySelector("#detail-status"),
   detailNote: document.querySelector("#detail-note"),
   detailSource: document.querySelector("#detail-source"),
+  sourceCredit: document.querySelector("#detail-source-credit"),
   detailSave: document.querySelector("#detail-save"),
-  boardDescription: document.querySelector("#board-description"),
-  boardForm: document.querySelector("#board-form"),
-  boardKind: document.querySelector("#board-kind"),
-  boardName: document.querySelector("#board-name"),
-  boardMessage: document.querySelector("#board-message"),
-  boardFeedback: document.querySelector("#board-feedback"),
-  boardEmpty: document.querySelector("#board-empty"),
-  boardPosts: document.querySelector("#board-posts"),
   toast: document.querySelector("#toast"),
 };
 const storageKey = "dayrave:saved:v1";
-const boardStoragePrefix = "dayrave:board:v1:";
+const syncKey = "dayrave:saves-sync:v1";
 let saved = readSaved();
+let counts = {};
+let syncing = false;
 let currentView = "upcoming";
 let category = "all";
 let openEventId;
@@ -122,14 +118,90 @@ function fillTags(element, event) {
   }));
 }
 
-function updateFavorite(button, event, compact) {
+function updateFavorite(button, event) {
   const isSaved = saved.has(event.id);
+  const count = counts[event.id];
+  const label = isSaved ? "저장 취소" : "행사 저장";
+  const totalLabel = count === undefined ? "저장 수를 불러올 수 없음" : `전체 저장 ${amountFormat.format(count)}건`;
   button.setAttribute("aria-pressed", String(isSaved));
-  if (compact) {
-    button.querySelector("span").textContent = isSaved ? "★" : "☆";
-    button.setAttribute("aria-label", `${event.title} ${isSaved ? "저장 취소" : "저장"}`);
-  } else {
-    button.textContent = isSaved ? "저장 취소" : "행사 저장";
+  button.setAttribute("aria-label", `${event.title} ${label} · ${totalLabel}`);
+  button.title = totalLabel;
+  button.querySelector(".favorite-heart").textContent = isSaved ? "♥" : "♡";
+  button.querySelector(".favorite-count").textContent = count === undefined ? "—" : amountFormat.format(count);
+  const labelElement = button.querySelector(".favorite-label");
+  if (labelElement) labelElement.textContent = label;
+}
+
+function applySaveCounts(nextCounts) {
+  counts = nextCounts;
+  for (const card of ui.list.children) {
+    updateFavorite(card.querySelector(".favorite-button"), byId.get(card.dataset.eventId));
+  }
+  if (ui.dialog.open) updateFavorite(ui.detailSave, byId.get(openEventId));
+}
+
+function readSyncState() {
+  const stored = JSON.parse(localStorage.getItem(syncKey) || "null");
+  if (stored?.browserId && stored.pending) return stored;
+
+  // Import saved events from the version that only kept saves on this browser.
+  const state = {
+    browserId: crypto.randomUUID(),
+    pending: Object.fromEntries([...saved].map(id => [id, true])),
+  };
+  localStorage.setItem(syncKey, JSON.stringify(state));
+  return state;
+}
+
+async function saveRequest(options) {
+  const response = await fetch("/api/saves", { signal: AbortSignal.timeout(8000), ...options });
+  if (!response.ok) throw new Error("Save counts are unavailable");
+  const data = await response.json();
+  applySaveCounts(data.counts);
+}
+
+async function syncSaves() {
+  if (syncing || !window.isSecureContext || location.protocol === "file:") return;
+  syncing = true;
+  async function flush() {
+    let state;
+    try {
+      state = readSyncState();
+    } catch {
+      // Aggregate counts are still public when this browser blocks local storage.
+      await saveRequest();
+      return;
+    }
+    let entries = Object.entries(state.pending);
+    if (!entries.length) {
+      await saveRequest();
+      state = readSyncState();
+      entries = Object.entries(state.pending);
+    }
+    while (entries.length) {
+      const changes = Object.fromEntries(entries.filter(([id]) => byId.has(id)));
+      if (Object.keys(changes).length) {
+        await saveRequest({
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ browserId: state.browserId, changes }),
+        });
+      }
+      state = readSyncState();
+      for (const [id, value] of entries) {
+        if (state.pending[id] === value) delete state.pending[id];
+      }
+      localStorage.setItem(syncKey, JSON.stringify(state));
+      entries = Object.entries(state.pending);
+    }
+  }
+  try {
+    if (navigator.locks) await navigator.locks.request(syncKey, flush);
+    else await flush();
+  } catch {
+    // Keep unsent changes in the browser for the next toggle, visit or reconnect.
+  } finally {
+    syncing = false;
   }
 }
 
@@ -143,7 +215,7 @@ function eventCard(event, now) {
   card.querySelector(".event-area").textContent = areaText(event);
   card.querySelector(".event-title").textContent = event.title;
   card.querySelector(".event-when").textContent = dateText(event);
-  card.querySelector(".event-venue").textContent = event.venue;
+  card.querySelector(".event-venue").textContent = event.address || event.venue;
   card.querySelector(".event-price").textContent = priceText(event);
   const status = statusFor(event, now);
   const badge = card.querySelector(".status-pill");
@@ -151,7 +223,7 @@ function eventCard(event, now) {
   badge.dataset.state = status;
   card.querySelector(".detail-button").setAttribute("aria-label", `${event.title} 상세`);
   fillTags(card.querySelector(".event-tags"), event);
-  updateFavorite(card.querySelector(".favorite-button"), event, true);
+  updateFavorite(card.querySelector(".favorite-button"), event);
   return card;
 }
 
@@ -164,7 +236,7 @@ function setEmpty(hasFilters) {
   ui.emptyDescription.textContent = hasFilters ? "지역, 유형 또는 검색어를 바꿔보세요." : {
     upcoming: "지난 행사에서 어떤 파티가 열렸는지 살펴볼 수 있어요.",
     archive: "",
-    saved: "관심 있는 행사에 별표를 눌러 모아보세요.",
+    saved: "관심 있는 행사에 하트를 눌러 모아보세요.",
   }[currentView];
   ui.emptyDescription.hidden = !ui.emptyDescription.textContent;
   ui.emptyAction.textContent = hasFilters ? "필터 초기화" : currentView === "upcoming" ? "지난 행사 보기" : "다가오는 행사 보기";
@@ -182,7 +254,7 @@ function render() {
     if (currentView === "upcoming" && hasEnded(event, now)) return false;
     if (category !== "all" && !event.tags.includes(category)) return false;
     if (region !== "all" && event.region !== region) return false;
-    const searchable = [event.title, event.organizer, event.venue, event.region, event.district, ...event.tags.map(tag => tags[tag])];
+    const searchable = [event.title, event.organizer, event.venue, event.address, event.region, event.district, ...event.tags.map(tag => tags[tag])];
     return searchable.join(" ").toLocaleLowerCase("ko-KR").includes(query);
   });
   const order = currentView === "archive" ? -1 : 1;
@@ -201,11 +273,21 @@ function render() {
 }
 
 function toggleFavorite(event, restoreCardFocus) {
+  let syncState;
+  try {
+    if (window.isSecureContext && location.protocol !== "file:") syncState = readSyncState();
+  } catch {
+    // The save can still work in memory when storage is unavailable.
+  }
   const wasSaved = saved.delete(event.id);
   if (!wasSaved) saved.add(event.id);
   let persisted = true;
   try {
     localStorage.setItem(storageKey, JSON.stringify([...saved]));
+    if (syncState) {
+      syncState.pending[event.id] = !wasSaved;
+      localStorage.setItem(syncKey, JSON.stringify(syncState));
+    }
   } catch {
     persisted = false;
   }
@@ -213,69 +295,14 @@ function toggleFavorite(event, restoreCardFocus) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { ui.toast.textContent = ""; }, 2500);
   render();
-  if (ui.dialog.open) updateFavorite(ui.detailSave, event, false);
+  if (ui.dialog.open) updateFavorite(ui.detailSave, event);
   if (restoreCardFocus) focusCard(event.id, ".favorite-button");
+  void syncSaves();
 }
 
 function focusCard(id, selector) {
   const card = [...ui.list.children].find(item => item.dataset.eventId === id);
   (card?.querySelector(selector) || ui.heading).focus({ preventScroll: true });
-}
-
-function canRecruit(event) {
-  return event.registration !== "cancelled" && !hasEnded(event, Date.now());
-}
-
-function readPosts(eventId) {
-  try {
-    const stored = JSON.parse(localStorage.getItem(boardStoragePrefix + eventId) || "[]");
-    if (!Array.isArray(stored)) return [];
-    return stored.filter(post => post && Object.hasOwn(postKinds, post.kind)
-      && [post.id, post.name, post.message].every(value => typeof value === "string"));
-  } catch {
-    return [];
-  }
-}
-
-function renderBoard(eventId) {
-  const posts = readPosts(eventId);
-  ui.boardPosts.replaceChildren(...posts.map(post => {
-    const item = document.createElement("li");
-    const meta = document.createElement("div");
-    meta.className = "board-post-meta";
-    const author = document.createElement("span");
-    const kind = document.createElement("strong");
-    kind.textContent = postKinds[post.kind];
-    author.append(kind, document.createTextNode(post.name));
-    const remove = document.createElement("button");
-    remove.type = "button";
-    remove.textContent = "삭제";
-    remove.setAttribute("aria-label", `${post.name}의 ${postKinds[post.kind]} 글 삭제`);
-    remove.dataset.postId = post.id;
-    const message = document.createElement("p");
-    message.textContent = post.message;
-    meta.append(author, remove);
-    item.append(meta, message);
-    return item;
-  }));
-  ui.boardEmpty.hidden = posts.length > 0;
-}
-
-function updateBoardPrompt() {
-  ui.boardMessage.placeholder = ui.boardKind.value === "companion"
-    ? "예시 · 행사 시작 10분 전에 입구에서 같이 만나요."
-    : "행사에 대한 질문이나 후기를 남겨 보세요.";
-}
-
-function savePosts(eventId, posts) {
-  try {
-    localStorage.setItem(boardStoragePrefix + eventId, JSON.stringify(posts));
-  } catch {
-    ui.boardFeedback.textContent = "브라우저 저장소에 접근할 수 없어요.";
-    return false;
-  }
-  renderBoard(eventId);
-  return true;
 }
 
 function showDetails(event) {
@@ -286,24 +313,23 @@ function showDetails(event) {
   fillTags(ui.detailTags, event);
   ui.detailDescription.textContent = event.description;
   ui.detailDate.textContent = `${event.startsAt.slice(0, 4)}년 ${dateText(event)}`;
+  ui.deadlineRow.hidden = !event.deadline;
+  if (event.deadline) {
+    const deadline = asDate(event.deadline);
+    ui.deadline.dateTime = event.deadline;
+    ui.deadline.textContent = dateFormat.format(deadline)
+      + (event.deadline.length > 10 ? ` ${clockFormat.format(deadline)}` : "");
+  }
   ui.detailVenue.textContent = [event.venue, event.address].filter(Boolean).join(" · ");
   ui.detailPrice.textContent = priceText(event);
   ui.detailRules.textContent = event.rules;
   ui.detailStatus.textContent = states[status];
-  ui.detailNote.textContent = `${event.note} 출처 ${event.sourceName} · ${event.sourceKind} · ${event.checkedAt} 확인`;
+  ui.detailNote.textContent = event.note || "";
+  ui.detailNote.hidden = !event.note;
+  ui.sourceCredit.textContent = `출처 · ${event.sourceName} · ${event.sourceKind}`;
   ui.detailSource.href = event.sourceUrl;
   ui.detailSource.firstElementChild.textContent = status === "announced" ? "공식 신청 정보 보기" : "출처 페이지 보기";
-  updateFavorite(ui.detailSave, event, false);
-  ui.boardForm.reset();
-  const recruiting = canRecruit(event);
-  ui.boardKind.options[0].disabled = !recruiting;
-  ui.boardKind.value = recruiting ? "companion" : "comment";
-  ui.boardDescription.textContent = recruiting
-    ? "이 행사에 같이 갈 사람을 찾거나 질문을 남겨 보세요."
-    : "이 행사에 대한 댓글을 남길 수 있어요.";
-  ui.boardFeedback.textContent = "";
-  updateBoardPrompt();
-  renderBoard(event.id);
+  updateFavorite(ui.detailSave, event);
   ui.dialog.showModal();
   ui.dialog.scrollTop = 0;
 }
@@ -334,10 +360,6 @@ function navigate(view) {
 const regions = [...new Set(events.map(event => event.region))];
 regions.sort((a, b) => (regionOrder.indexOf(a) + 1 || 999) - (regionOrder.indexOf(b) + 1 || 999) || a.localeCompare(b, "ko"));
 for (const region of regions) ui.region.add(new Option(region, region));
-const reviewed = document.querySelector("#checked-at");
-reviewed.dateTime = catalog.lastReviewed;
-reviewed.textContent = catalog.lastReviewed.replaceAll("-", ".");
-
 for (const link of ui.links) link.addEventListener("click", event => {
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
@@ -357,65 +379,31 @@ ui.emptyAction.addEventListener("click", () => {
   } else navigate(ui.emptyAction.dataset.target);
 });
 ui.list.addEventListener("click", event => {
-  const button = event.target.closest("button");
-  const card = button?.closest("[data-event-id]");
+  const card = event.target.closest("[data-event-id]");
   if (!card) return;
   const selected = byId.get(card.dataset.eventId);
-  if (button.matches(".favorite-button")) toggleFavorite(selected, true);
+  if (event.target.closest(".favorite-button")) toggleFavorite(selected, true);
   else showDetails(selected);
 });
 ui.detailSave.addEventListener("click", () => toggleFavorite(byId.get(openEventId), false));
-ui.boardKind.addEventListener("change", updateBoardPrompt);
-ui.boardForm.addEventListener("submit", event => {
-  event.preventDefault();
-  if (!openEventId) return;
-  const kind = ui.boardKind.value;
-  const message = ui.boardMessage.value.trim();
-  if (!message) {
-    ui.boardFeedback.textContent = "내용을 입력해 주세요.";
-    ui.boardMessage.focus();
-    return;
-  }
-  if (kind === "companion" && !canRecruit(byId.get(openEventId))) {
-    ui.boardKind.options[0].disabled = true;
-    ui.boardKind.value = "comment";
-    updateBoardPrompt();
-    ui.boardFeedback.textContent = "동행 모집이 끝났어요. 댓글로 남길 수 있어요.";
-    return;
-  }
-  const posts = readPosts(openEventId);
-  const name = ui.boardName.value.trim() || "익명";
-  const post = { id: crypto.randomUUID(), kind, name, message };
-  if (savePosts(openEventId, [post, ...posts])) {
-    ui.boardMessage.value = "";
-    ui.boardFeedback.textContent = "이 브라우저에 글을 저장했어요.";
-  }
-});
-ui.boardPosts.addEventListener("click", event => {
-  const button = event.target.closest("[data-post-id]");
-  if (!openEventId || !button) return;
-  const remaining = readPosts(openEventId).filter(post => post.id !== button.dataset.postId);
-  if (savePosts(openEventId, remaining)) {
-    ui.boardFeedback.textContent = "글을 삭제했어요.";
-    ui.boardMessage.focus();
-  }
-});
 ui.dialog.addEventListener("close", () => {
   focusCard(openEventId, ".event-title");
   openEventId = undefined;
 });
 window.addEventListener("hashchange", () => changeView(true));
 window.addEventListener("storage", event => {
-  if (openEventId && (event.key === boardStoragePrefix + openEventId || event.key === null)) {
-    renderBoard(openEventId);
-  }
   if (event.key === storageKey || event.key === null) {
     saved = readSaved();
     render();
-    if (ui.dialog.open) updateFavorite(ui.detailSave, byId.get(openEventId), false);
+    if (ui.dialog.open) updateFavorite(ui.detailSave, byId.get(openEventId));
+    void syncSaves();
   }
 });
+window.addEventListener("online", syncSaves);
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && !ui.dialog.open) render();
+  if (document.hidden) return;
+  if (!ui.dialog.open) render();
+  void syncSaves();
 });
 changeView(Boolean(location.hash));
+void syncSaves();
