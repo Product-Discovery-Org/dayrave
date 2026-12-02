@@ -44,14 +44,12 @@
 
     <section class="directory" id="events" aria-labelledby="directory-title">
       <div class="directory-heading">
-        <div>
-          <h2 id="directory-title" tabindex="-1">행사 일정</h2>
-          <div class="view-tabs" aria-label="행사 목록 선택">
-            <a href="#events" data-view="upcoming">다가오는 행사</a>
-            <a href="#archive" data-view="archive">지난 행사</a>
-            <a href="#saved" data-view="saved">저장한 행사<span class="saved-count" aria-label="내 저장 행사 수" hidden>0</span></a>
-          </div>
-        </div>
+        <h2 id="directory-title" tabindex="-1">행사 일정</h2>
+        <nav class="view-tabs" aria-label="행사 목록 선택">
+          <a href="#events" data-view="upcoming">다가오는 행사<span class="view-count" aria-hidden="true" hidden></span></a>
+          <a href="#archive" data-view="archive">지난 행사<span class="view-count" aria-hidden="true" hidden></span></a>
+          <a href="#saved" data-view="saved">저장한 행사<span class="view-count" aria-hidden="true" hidden></span></a>
+        </nav>
       </div>
       <div class="filter-bar">
         <div class="tag-filters" aria-label="행사 유형">
@@ -72,7 +70,7 @@
           </label>
         </div>
       </div>
-      <p class="results-count" id="results-count" role="status" aria-live="polite"></p>
+      <p class="sr-only" id="results-count" role="status"></p>
       <ul class="event-list" id="event-list"></ul>
       <div class="empty-state" id="empty-state" hidden>
         <h3 id="empty-title"></h3>

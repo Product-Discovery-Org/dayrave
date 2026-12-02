@@ -33,7 +33,6 @@ const ui = {
   search: document.querySelector("#search"),
   links: document.querySelectorAll("[data-view]"),
   controls: document.querySelectorAll("[data-category]"),
-  savedCount: document.querySelector(".saved-count"),
   empty: document.querySelector("#empty-state"),
   emptyTitle: document.querySelector("#empty-title"),
   emptyDescription: document.querySelector("#empty-description"),
@@ -256,17 +255,26 @@ function render({ animate = false } = {}) {
     return searchable.join(" ").toLocaleLowerCase("ko-KR").includes(query);
   });
   const order = currentView === "archive" ? -1 : 1;
-  result.sort((a, b) => order * (asDate(a.startsAt) - asDate(b.startsAt)));
+  result.sort((a, b) => {
+    if (currentView === "upcoming") {
+      const closedOrder = Number(statusFor(a, now) === "closed") - Number(statusFor(b, now) === "closed");
+      if (closedOrder) return closedOrder;
+    }
+    return order * (asDate(a.startsAt) - asDate(b.startsAt));
+  });
   ui.list.classList.toggle("is-updating", animate);
   ui.list.replaceChildren(...result.map(event => eventCard(event, now)));
-  ui.count.textContent = `${views[currentView]} ${result.length}건`;
-  ui.savedCount.textContent = String(saved.size);
-  ui.savedCount.hidden = saved.size === 0;
+  const resultCount = `${amountFormat.format(result.length)}건`;
+  ui.count.textContent = `${views[currentView]} ${resultCount}`;
   ui.empty.hidden = result.length > 0;
   if (!result.length) setEmpty(hasFilters);
   for (const link of ui.links) {
     if (link.classList.contains("primary-button")) continue;
-    if (link.dataset.view === currentView) link.setAttribute("aria-current", "page");
+    const active = link.dataset.view === currentView;
+    const badge = link.querySelector(".view-count");
+    badge.hidden = !active;
+    if (active) badge.textContent = resultCount;
+    if (active) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
   for (const control of ui.controls) control.setAttribute("aria-pressed", String(control.dataset.category === category));
