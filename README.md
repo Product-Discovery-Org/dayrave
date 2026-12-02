@@ -18,14 +18,25 @@ python3 -m http.server 8765 --bind 127.0.0.1
 
 ## 행사 수집과 검수
 
-1. **공공데이터와 연결된 주최사 피드는 매일 가져온다.** [GitHub Actions](https://github.com/Product-Discovery-Org/dayrave/actions/workflows/collect-events.yml)가 매일 오전 9시 17분(한국 시간)에 실행된다. GitHub에서 `Run workflow`로 즉시 실행할 수도 있다. 첫 자동 출처는 공공데이터포털의 전국문화축제표준데이터 JSON 내려받기다. 지역 축제의 모닝·커피·러닝·데이타임 레이브 후보를 찾는 보조 출처로, 카페 팝업과 소규모 주최사 모집 공고는 빠질 수 있다. [전국문화축제표준데이터](https://www.data.go.kr/data/15013104/standard.do)
-2. **현재 행사 공급은 주최사 원문과 공개 티켓 공고에 의존한다.** 운영자가 주최사·행사장 공지와 기존 가이드에서 발견한 행사를 확인한다. 러닝 모임은 러닝과 DJ·댄스의 결합이 확인되는 경우를 포함한다. Tinder와 RA는 직접 크롤링 대상에서 제외한다. 주최사가 제공한 JSON은 바로 연결할 수 있고, Luma는 캘린더 소유자 권한을 확인한 뒤 별도 어댑터로 추가할 수 있다. [Tinder 이용약관](https://policies.tinder.com/terms/intl/ko/) · [RA 이용약관](https://ra.co/terms) · [Luma API 안내](https://docs.luma.com/reference/getting-started-with-your-api)
-3. **검수 흐름.** Actions 실행 결과의 `dayrave-review`에서 `event-candidates.json`과 `catalog-audit.json`을 내려받는다. 수집기는 추적 파라미터를 뺀 원문 링크와 시작 시각으로 중복을 줄이고, 일시·장소·가격·접수 상태가 달라진 기존 행사를 검수 목록에 넣는다. 날짜가 바뀐 같은 회차는 입력에 기존 `eventId`를 넣어 대조한다. URL이 다른 중복은 운영자가 주최·장소·시각을 비교한다. 원문 확인 후 `events.js`를 수정한다. 배치의 저장소 권한은 읽기 전용이다.
-4. **접수 상태 갱신.** 운영자는 임박한 행사와 확인일에서 이틀이 지난 모집 공고를 검수한다. 화면은 확인일에서 이틀이 지난 모집 공고를 접수 확인 필요로 바꾸며, 공고에 명시된 마감 시각은 자동으로 표시한다. 배치에서 원본 수와 후보 수를 따로 기록해 정상 실행과 공급 부족을 구분한다.
+[GitHub Actions](https://github.com/Product-Discovery-Org/dayrave/actions/workflows/collect-events.yml)가 매일 오전 9시 17분(한국 시간)에 실행된다. `Run workflow`로 즉시 실행할 수도 있다.
+
+| 수집 출처 | 범위 |
+| --- | --- |
+| [THE ZONE EVENTS](https://luma.com/calendar/cal-1G1oXyLVAhXfrwZ) | 주최사 공개 iCal 구독. `Mushroom, Coffee, Rave 2`의 2026년 5월 2일 14:00–18:00 기록을 수집했다. [행사 공고](https://luma.com/x4ruwkxp) |
+| [Luma 서울](https://luma.com/seoul) | 서울 Discover의 공개 iCal 구독. 새 레이브를 찾는 보조 경로다. |
+| [Local Body](https://localbody.blog/en/events/d4866a4a-30f4-40b7-bbad-bd0d2535da5e) | 해당 페이지의 `Add to calendar`로 12월 5일 09:00–11:30 성수 모닝레이브 회차를 확인한다. 이 구독 항목은 회차 종료 시 수집을 마친다. |
+| [전국문화축제표준데이터](https://www.data.go.kr/data/15013104/standard.do) | 지역 축제 메타데이터. 카페 팝업과 소규모 모집 공고는 빠질 수 있다. |
+
+Luma는 공개 페이지의 `iCal 구독 추가`에서 제공하는 주소를 쓴다. 캘린더에서 모닝·커피·러닝·데이타임 레이브에 해당하는 제목을 고르고 행사 제목·일시·원문 링크를 검수 기록에 남긴다. 접수 가능 여부는 운영자가 원문에서 확인한다. [Luma 구독 안내](https://help.luma.com/p/ical-syncing)
+
+Actions 실행 결과의 `dayrave-review`에서 `event-candidates.json`을 확인한다. `calendar_matches`에는 기존 목록과 일치한 행사와 지난 행사도 남긴다. `candidates`에는 새 예정 행사와 변경 후보가 들어간다. 수집기는 추적 파라미터를 뺀 원문 링크와 시작 시각으로 대조한다. URL이 다른 동일 회차는 운영자가 확인해 `linkedEvent`에 캘린더 UID와 기존 행사 ID를 지정할 수 있다. 원문 확인 후에 `events.js`를 수정한다. 임박한 행사와 마지막 확인일에서 이틀이 지난 공고는 `catalog-audit.json`에서 재확인한다.
 
 ```sh
-python3 catalog_tool.py audit
-python3 catalog_tool.py collect
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m unittest
+.venv/bin/python catalog_tool.py audit
+.venv/bin/python catalog_tool.py collect
 ```
 
 승인된 주최사 JSON 피드를 붙일 때 `sources`에 추가할 항목 예시다. `permission`에는 실제 허용 범위나 확인한 문서의 근거를 남긴다.
@@ -36,7 +47,11 @@ python3 catalog_tool.py collect
 
 피드에는 `events` 배열이 있어야 한다. 각 항목의 최소 필드는 `title`, 행사일 또는 시간대가 포함된 `startsAt`, 주최사 원문 `sourceUrl`이다. `endsAt`, `deadline`, `region`, `venue`, `organizer`, `priceKrw`, `registration`도 받을 수 있다. 같은 형식의 원문 확인 결과를 `collect --observations 파일.json`으로 전달해 발행된 카탈로그와 대조할 수 있다.
 
-초기 확인 경로는 12월 예정 두 건이 올라온 [Tinder 서울 일정](https://events.tinder.com/ko/events/seoul/seoul/), [듣파형 주간 가이드](https://dutpa.com/en/guides/this-week), [The DJ Diaries](https://thedj-diaries.com/ko/seoul-tonight/), 과거 회차에서 찾은 주최사·행사장 공지다. 4주 파일럿에서는 주별 새 공고 수, 주최사 수, 원문 확인까지 걸린 시간과 같은 주최사의 다음 회차 공개 여부를 기록한다. 여러 주에 걸쳐 독립 주최사 3곳 이상에서 새 일정이 확인되는지를 초기 공급 가설의 기준으로 둔다.
+### Tinder 공고 확인
+
+Tinder는 자동 수집 대상에서 제외한다. 같은 회차가 주최사·행사장 또는 Local Body 같은 외부 채널에 공개되면 해당 출처로 날짜와 시간을 검수하고, Tinder가 예매처일 경우 신청 링크로 남긴다. 성수 12월 5일 회차가 이 경로로 연결됐다. 합정 12월 13일 모닝가든레이브는 연결할 공개 피드를 확인하지 못해 기존 수동 확인을 유지한다. [Tinder 이용약관](https://policies.tinder.com/terms/intl/ko/)
+
+외부 일정이 없으면 주최사가 제목·일시·장소와 공식 신청 링크를 제보하거나, 양측이 합의한 공개 캘린더를 공유하는 방식으로 받는다. 도입 전에는 운영자가 공개 공고를 개별 확인한다. 실제 레이브 개최 이력이 있는 추가 확인처는 [서울모닝커피클럽](https://www.mmca.go.kr/events/eventsDetail.do?eduId=202605270000993), [듣파형](https://dutpa.com/en/events/yless-morning-rave), [GSTV](https://gaesoritv.beehiiv.com/p/seoul-weekend-update-nov-5-8)다. 이 세 곳은 현재 자동 수집에 연결돼 있지 않다.
 
 ## 시안 자산
 

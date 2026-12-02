@@ -11,7 +11,9 @@ on:
       - .github/workflows/collect-events.yml
       - catalog_tool.py
       - events.js
+      - requirements.txt
       - source-policy.json
+      - test_calendar_sources.py
 
 permissions:
   contents: read
@@ -28,6 +30,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - name: Install calendar parser and run tests
+        run: |
+          python3 -m venv "$RUNNER_TEMP/dayrave-venv"
+          "$RUNNER_TEMP/dayrave-venv/bin/python" -m pip install -r requirements.txt
+          "$RUNNER_TEMP/dayrave-venv/bin/python" -m unittest
+          echo "$RUNNER_TEMP/dayrave-venv/bin" >> "$GITHUB_PATH"
 
       - name: Check published events
         run: |
@@ -57,6 +66,9 @@ jobs:
               new = sum(item['action'] == 'review_new' for item in data['candidates'])
               update = len(data['candidates']) - new
               print(f'- 자동 수집 출처 {len(data["fetched"])}곳 · 원본 {scanned}건')
+              observed = data['calendar_matches']
+              ongoing = sum(not event['ended'] for event in observed)
+              print(f'- 공개 캘린더에서 확인한 레이브 {len(observed)}건 · 종료 전 {ongoing}건')
               print(f'- 신규 후보 {new}건 · 변경 후보 {update}건 · 오류 {len(data["errors"])}건')
           PY
 

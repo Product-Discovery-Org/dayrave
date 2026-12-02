@@ -20,7 +20,13 @@ REVIEW_FIELDS = ("startsAt", "endsAt", "deadline", "region", "venue", "organizer
 FESTIVAL_DATASET = "https://www.data.go.kr/data/15013104/standard.do"
 FESTIVAL_DOWNLOAD = "https://www.data.go.kr/download/"
 FESTIVAL_COLUMNS = ("FSTVL_NM", "FSTVL_START_DATE", "FSTVL_END_DATE", "FSTVL_CO", "OPAR", "AUSPC_INSTT_NM")
-DAYTIME_RAVE = re.compile(r"(?:모닝|커피|러닝|데이\s*타임)\s*[-·]?\s*레이브|(?:morning|coffee|running|daytime)[ -]+rave", re.I)
+DAYTIME_RAVE = re.compile(
+    r"(?:모닝(?:\s*가든)?|커피|러닝|데이\s*타임)[\s,·-]*레이브|런\s*(?:앤|[&+])\s*레이브|"
+    r"\b(?:morning(?:\s+garden)?|coffee|running|daytime)[\s,·-]+rave\b|\brun\s*(?:and|[&+])\s*rave\b",
+    re.I,
+)
+LUMA_HOSTS = {"luma.com", "lu.ma"}
+LUMA_EVENT_LINK = re.compile(r"^Get up-to-date information at:\s*(https://\S+)", re.MULTILINE)
 
 
 def read_catalog(path):
@@ -34,9 +40,14 @@ def canonical_url(value):
     address = urlsplit(value)
     if address.scheme != "https" or not address.hostname or address.username or address.password:
         raise ValueError("source URLs must use HTTPS without credentials")
+    ignored = {"fbclid", "gclid"}
+    host = address.netloc.lower()
+    if host in LUMA_HOSTS:
+        host = "luma.com"
+        ignored.add("locale")
     query = sorted((key, val) for key, val in parse_qsl(address.query, keep_blank_values=True)
-                   if not key.lower().startswith("utm_") and key.lower() not in {"fbclid", "gclid"})
-    return urlunsplit(("https", address.netloc.lower(), address.path.rstrip("/"), urlencode(query), ""))
+                   if not key.lower().startswith("utm_") and key.lower() not in ignored)
+    return urlunsplit(("https", host, address.path.rstrip("/"), urlencode(query), ""))
 
 
 def event_time(value, end=False):
@@ -101,14 +112,68 @@ class NoRedirects(HTTPRedirectHandler):
         return None
 
 
-def load_feed(url, max_bytes=MAX_FEED_BYTES):
+def download(url, accept, max_bytes=MAX_FEED_BYTES):
     canonical_url(url)
-    request = Request(url, headers={"Accept": "application/json", "User-Agent": "DAYRAVE-Editorial/0.1"})
+    request = Request(url, headers={"Accept": accept, "User-Agent": "DAYRAVE-Editorial/0.1"})
     with build_opener(NoRedirects()).open(request, timeout=8) as response:
         data = response.read(max_bytes + 1)
         if len(data) > max_bytes:
             raise ValueError("feed exceeds max size")
-    return json.loads(data)
+    return data
+
+
+def load_feed(url, max_bytes=MAX_FEED_BYTES):
+    return json.loads(download(url, "application/json", max_bytes))
+
+
+def load_calendar(url):
+    from icalendar import Calendar
+
+    return Calendar.from_ical(download(url, "text/calendar"))
+
+
+def calendar_date(value, end=False):
+    if isinstance(value, datetime):
+        if value.utcoffset() is None:
+            raise ValueError("calendar datetime needs a timezone")
+        return value.astimezone(KST).isoformat()
+    if isinstance(value, date):
+        # iCal all-day DTEND is exclusive. The catalog stores the last event day.
+        return (value - timedelta(days=int(end))).isoformat()
+    raise ValueError("invalid calendar date")
+
+
+def calendar_rows(calendar, source):
+    components = calendar.walk("VEVENT")
+    rows, errors = [], []
+    linked = source.get("linkedEvent")
+    matched_uid = False
+    for index, component in enumerate(components, start=1):
+        title = str(component.get("SUMMARY", "")).strip()
+        is_linked = linked and str(component.get("UID")) == linked["uid"]
+        matched_uid = matched_uid or bool(is_linked)
+        if not is_linked and (linked or not DAYTIME_RAVE.search(title)):
+            continue
+        try:
+            source_url = str(component.get("URL", ""))
+            if not source_url:
+                # Luma exports the event detail URL in a standard description header.
+                link = LUMA_EVENT_LINK.search(str(component.get("DESCRIPTION", "")))
+                if link and urlsplit(link[1]).hostname in LUMA_HOSTS:
+                    source_url = link[1]
+            row = {"title": title, "sourceUrl": source_url, "startsAt": calendar_date(component.decoded("DTSTART"))}
+            if "DTEND" in component:
+                row["endsAt"] = calendar_date(component.decoded("DTEND"), end=True)
+            if str(component.get("STATUS", "")).upper() == "CANCELLED":
+                row["registration"] = "cancelled"
+            if is_linked:
+                row["eventId"] = linked["eventId"]
+            rows.append(row)
+        except (KeyError, TypeError, ValueError) as error:
+            errors.append({"source": source["id"], "row": index, "error": str(error)})
+    if linked and not matched_uid:
+        errors.append({"source": source["id"], "error": "tracked event UID missing from public calendar"})
+    return rows, errors, len(components)
 
 
 def public_festival_rows(fetch, now):
@@ -141,13 +206,13 @@ def public_festival_rows(fetch, now):
     return candidates, total
 
 
-def review_rows(sources, catalog, now):
+def review_rows(sources, catalog, now, calendar_sources):
     published = {(canonical_url(event["sourceUrl"]), event_time(event["startsAt"])): event
                  for event in catalog["events"]}
     by_id = {event["id"]: event for event in catalog["events"]}
     comparable = {"startsAt", "endsAt", "deadline"}
     seen = set()
-    candidates, errors = [], []
+    candidates, errors, calendar_matches = [], [], []
     for source_id, rows in sources:
         for index, row in enumerate(rows, start=1):
             try:
@@ -158,8 +223,6 @@ def review_rows(sources, catalog, now):
                     raise ValueError("missing title")
                 existing = by_id[row["eventId"]] if "eventId" in row else published.get((url, start))
                 end = event_time(row.get("endsAt", row["startsAt"]), end=True)
-                if not existing and max(start, end) <= now:
-                    continue
                 fields = {field: row[field] for field in REVIEW_FIELDS if field in row}
                 for field in comparable.intersection(fields):
                     event_time(fields[field], end=(field == "endsAt"))
@@ -174,6 +237,12 @@ def review_rows(sources, catalog, now):
                     if not isinstance(fields[field], str) or not fields[field].strip():
                         raise ValueError(f"invalid {field}")
                 candidate = {"source": source_id, "title": title[:160], "sourceUrl": row["sourceUrl"]}
+                ended = max(start, end) <= now
+                if source_id in calendar_sources:
+                    calendar_matches.append({**candidate, **fields, "ended": ended,
+                                             "catalogEventId": existing["id"] if existing else None})
+                if ended and not existing:
+                    continue
                 if existing:
                     changes = {}
                     for field, proposed in fields.items():
@@ -200,11 +269,14 @@ def review_rows(sources, catalog, now):
                         candidates.append({**candidate, "action": "review_new", **fields})
             except (KeyError, TypeError, ValueError, AttributeError) as error:
                 errors.append({"source": source_id, "row": index, "error": str(error)})
-    return candidates, errors
+    return candidates, errors, calendar_matches
 
 
-def collect(policy, catalog, now, observations=None, fetch=load_feed):
+def collect(policy, catalog, now, observations=None, fetch=load_feed, fetch_calendar=load_calendar):
     sources, errors, skipped, fetched = [], [], [], []
+    calendar_sources = set()
+    ended_watches = []
+    events_by_id = {event["id"]: event for event in catalog["events"]}
     if observations is not None:
         if not isinstance(observations["events"], list):
             raise ValueError("expected events array in observations")
@@ -224,14 +296,28 @@ def collect(policy, catalog, now, observations=None, fetch=load_feed):
                 if not isinstance(rows, list):
                     raise ValueError("expected events array")
                 row_count = len(rows)
+            elif source["mode"] == "public-ical":
+                if source.get("linkedEvent"):
+                    known = events_by_id[source["linkedEvent"]["eventId"]]
+                    if event_time(known["endsAt"], end=True) <= now:
+                        ended_watches.append(source_id)
+                        continue
+                calendar = fetch_calendar(source["url"])
+                rows, calendar_errors, row_count = calendar_rows(calendar, source)
+                errors.extend(calendar_errors)
+                calendar_sources.add(source_id)
             else:
                 raise ValueError("unknown source mode")
             sources.append((source_id, rows))
-            fetched.append({"source": source_id, "scanned_rows": row_count, "matched_rows": len(rows)})
-        except (OSError, KeyError, TypeError, ValueError) as error:
+            stats = {"source": source_id, "scanned_rows": row_count, "matched_rows": len(rows)}
+            if source.get("publicPage"):
+                stats["publicPage"] = source["publicPage"]
+            fetched.append(stats)
+        except (OSError, KeyError, TypeError, ValueError, ImportError) as error:
             errors.append({"source": source_id, "error": str(error)})
-    candidates, row_errors = review_rows(sources, catalog, now)
+    candidates, row_errors, calendar_matches = review_rows(sources, catalog, now, calendar_sources)
     return {"checked_at": now.isoformat(), "fetched": fetched, "skipped_manual": skipped,
+            "skipped_ended_watches": ended_watches, "calendar_matches": calendar_matches,
             "candidates": candidates, "errors": errors + row_errors}
 
 
