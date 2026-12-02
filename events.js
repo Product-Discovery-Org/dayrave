@@ -29,6 +29,32 @@ globalThis.DAYRAVE_CATALOG = {
       "checkedAt": "2026-12-02"
     },
     {
+      "id": "house-running-club-2026-12-06",
+      "title": "하우스 러닝 클럽 모닝런 애프터파티",
+      "organizer": "House Running Club",
+      "region": "서울",
+      "district": "신설동",
+      "venue": "영훈공업사 잔울림 (Tiny Echo)",
+      "address": "서울 동대문구 무학로37길 12",
+      "startsAt": "2026-12-06T09:00:00+09:00",
+      "endsAt": "2026-12-06T11:00:00+09:00",
+      "tags": [
+        "morning",
+        "running"
+      ],
+      "theme": "running",
+      "priceKrw": 20000,
+      "rules": "사전 신청 · 선착순 20명",
+      "description": "성북천 5km 러닝 뒤 잔울림에서 DJ RIBO의 하우스·디스코 셋을 듣는 오전 모임.",
+      "registration": "announced",
+      "note": "신청 방법은 주최사 프로필 링크에 안내돼 있습니다. 현재 잔여석은 주최자 공고에서 확인하세요.",
+      "sourceName": "House Running Club",
+      "sourceKind": "주최자 공고",
+      "sourceUrl": "https://www.instagram.com/p/DgE5sP8ktWX/",
+      "supportUrl": "https://gaesoritv.beehiiv.com/p/seoul-weekend-update-dec-4-6",
+      "checkedAt": "2026-12-02"
+    },
+    {
       "id": "morning-garden-2026-12-13",
       "title": "모닝가든레이브",
       "organizer": "씬샵서울 프로그램",
