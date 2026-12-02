@@ -2,21 +2,29 @@ name: Collect DAYRAVE events
 
 on:
   schedule:
-    - cron: '17 9 * * *'
+    - cron: '17 */3 * * *'
       timezone: Asia/Seoul
   workflow_dispatch:
+    inputs:
+      observations:
+        description: 'Optional JSON event facts verified by an editor'
+        required: false
+        type: string
   push:
     branches: [main]
     paths:
       - .github/workflows/collect-events.yml
       - catalog_tool.py
+      - discovery_sources.py
       - events.js
       - requirements.txt
       - source-policy.json
       - test_calendar_sources.py
+      - test_discovery_sources.py
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: dayrave-event-collection
@@ -43,8 +51,31 @@ jobs:
           mkdir -p review
           python3 catalog_tool.py audit > review/catalog-audit.json
 
+      - name: Restore previous discovery state
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          previous=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow collect-events.yml \
+            --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [ -n "$previous" ]; then
+            gh run download "$previous" --repo "$GITHUB_REPOSITORY" --name dayrave-discovery-state \
+              --dir "$RUNNER_TEMP" || echo 'No discovery state from the previous successful run.'
+          fi
+
       - name: Fetch sources and detect changes
-        run: python3 catalog_tool.py collect > review/event-candidates.json
+        env:
+          LOOKAHEAD_DAYS: ${{ vars.DAYRAVE_LOOKAHEAD_DAYS || '45' }}
+          NOTICE_LOOKBACK_HOURS: ${{ vars.DAYRAVE_NOTICE_LOOKBACK_HOURS || '72' }}
+          EDITORIAL_OBSERVATIONS: ${{ inputs.observations }}
+        run: |
+          extra=()
+          if [ -n "$EDITORIAL_OBSERVATIONS" ]; then
+            printf '%s' "$EDITORIAL_OBSERVATIONS" > "$RUNNER_TEMP/dayrave-observations.json"
+            extra+=(--observations "$RUNNER_TEMP/dayrave-observations.json")
+          fi
+          python3 catalog_tool.py collect --lookahead-days "$LOOKAHEAD_DAYS" \
+            --notice-lookback-hours "$NOTICE_LOOKBACK_HOURS" \
+            --discovery-state "$RUNNER_TEMP/dayrave-discovery.json" "${extra[@]}" > review/event-candidates.json
 
       - name: Summarize results
         if: always()
@@ -66,9 +97,10 @@ jobs:
               new = sum(item['action'] == 'review_new' for item in data['candidates'])
               update = len(data['candidates']) - new
               print(f'- 자동 수집 출처 {len(data["fetched"])}곳 · 원본 {scanned}건')
-              observed = data['calendar_matches']
+              observed = data['calendar_matches'] + data['event_page_matches']
               ongoing = sum(not event['ended'] for event in observed)
-              print(f'- 공개 캘린더에서 확인한 레이브 {len(observed)}건 · 종료 전 {ongoing}건')
+              print(f'- 공개 채널에서 확인한 레이브 {len(observed)}건 · 종료 전 {ongoing}건')
+              print(f'- 최근 뉴스레터 검수 링크 {len(data["discovery_leads"])}건')
               print(f'- 신규 후보 {new}건 · 변경 후보 {update}건 · 오류 {len(data["errors"])}건')
           PY
 
@@ -80,3 +112,12 @@ jobs:
           path: review/*.json
           if-no-files-found: ignore
           retention-days: 14
+
+      - name: Save discovery state for the next run
+        if: success()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dayrave-discovery-state
+          path: ${{ runner.temp }}/dayrave-discovery.json
+          if-no-files-found: error
+          retention-days: 7

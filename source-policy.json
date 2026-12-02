@@ -16,21 +16,36 @@
       "permission": "Luma가 서울 Discover 페이지에서 제공하는 공개 iCal 구독 링크. 레이브 일정 검수에 사용. https://help.luma.com/p/ical-syncing"
     },
     {
-      "id": "localbody-project120130",
-      "mode": "public-ical",
-      "url": "https://localbody.blog/api/events/d4866a4a-30f4-40b7-bbad-bd0d2535da5e/ics?lang=ko",
-      "publicPage": "https://localbody.blog/en/events/d4866a4a-30f4-40b7-bbad-bd0d2535da5e",
-      "permission": "공개 행사 페이지의 Add to calendar 링크. 해당 회차의 시간 검수에 사용.",
-      "linkedEvent": {
-        "uid": "event-d4866a4a-30f4-40b7-bbad-bd0d2535da5e@localbody.blog",
-        "eventId": "project120130-tinder-2026-12-05"
+      "id": "smcc",
+      "mode": "public-meetup-sitemap",
+      "url": "https://smcc.global/sitemap.xml",
+      "publicPage": "https://smcc.global/events",
+      "pathPattern": "/events/[a-z0-9]+",
+      "maxDetailPages": 16,
+      "permission": "공개 robots.txt에 명시된 사이트맵과 공개 행사 상세만 비영리 검수에 사용. 영리 이용은 SMCC 사전 동의가 필요함. https://www.smcc.global/legal/terms"
+    },
+    {
+      "id": "gstv",
+      "mode": "public-newsletter-sitemap",
+      "url": "https://gaesoritv.beehiiv.com/sitemap.xml",
+      "publicPage": "https://gaesoritv.beehiiv.com/archive",
+      "pathPattern": "/p/[a-z0-9-]+",
+      "permission": "공개 robots.txt에 명시된 사이트맵에서 새 호 링크만 읽음. 자동 본문 접근은 403이므로 원문 확인은 편집자 작업."
+    },
+    {
+      "id": "localbody-weekly",
+      "mode": "public-weekly-list",
+      "url": "https://localbody.blog/en/events",
+      "publicPage": "https://localbody.blog/en/events",
+      "permission": "robots.txt가 허용하는 공개 주간 일정 페이지에서 제목·시간·링크만 확인. https://localbody.blog/robots.txt",
+      "eventAliases": {
+        "/en/events/d4866a4a-30f4-40b7-bbad-bd0d2535da5e": "project120130-tinder-2026-12-05"
       }
     },
     {"id": "organizer-and-venue", "mode": "manual", "note": "공식 공지와 행사장 사후 기록 우선. 출처 링크와 직접 확인한 사실만 기록."},
     {"id": "tinder", "mode": "manual", "note": "공개 행사 페이지에서 개별 확인. 자동 추출 대상에서 제외."},
     {"id": "resident-advisor", "mode": "manual", "note": "행사 탐색과 원문 대조용. 약관상 자동 추출은 별도 허가 확인 이후 검토."},
     {"id": "luma-other", "mode": "manual", "note": "미연결 캘린더와 잔여석은 원문에서 개별 확인. 공개 iCal 구독 링크가 있는 캘린더만 선별해 추가."},
-    {"id": "local-calendars", "mode": "manual", "note": "지자체와 축제 일정에서 발견한 행사도 프로그램 세부 공고가 있는지 확인."},
-    {"id": "local-body-other", "mode": "manual", "note": "신규 행사 발견은 공개 목록에서 개별 확인. 공개 RSS는 편집 글 피드이며 위 iCal은 단일 행사만 포함."}
+    {"id": "local-calendars", "mode": "manual", "note": "지자체와 축제 일정에서 발견한 행사도 프로그램 세부 공고가 있는지 확인."}
   ]
 }

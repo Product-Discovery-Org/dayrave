@@ -8,6 +8,9 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
+from xml.etree.ElementTree import ParseError
+
+from discovery_sources import localbody_rows, meetup_rows, newsletter_notices, sitemap_entries
 
 
 ROOT = Path(__file__).resolve().parent
@@ -206,12 +209,13 @@ def public_festival_rows(fetch, now):
     return candidates, total
 
 
-def review_rows(sources, catalog, now, calendar_sources):
+def review_rows(sources, catalog, now, observed_sources, lookahead_days):
     published = {(canonical_url(event["sourceUrl"]), event_time(event["startsAt"])): event
                  for event in catalog["events"]}
     by_id = {event["id"]: event for event in catalog["events"]}
     comparable = {"startsAt", "endsAt", "deadline"}
     seen = set()
+    last_day = now.astimezone(KST).date() + timedelta(days=lookahead_days)
     candidates, errors, calendar_matches = [], [], []
     for source_id, rows in sources:
         for index, row in enumerate(rows, start=1):
@@ -238,10 +242,10 @@ def review_rows(sources, catalog, now, calendar_sources):
                         raise ValueError(f"invalid {field}")
                 candidate = {"source": source_id, "title": title[:160], "sourceUrl": row["sourceUrl"]}
                 ended = max(start, end) <= now
-                if source_id in calendar_sources:
+                if source_id in observed_sources:
                     calendar_matches.append({**candidate, **fields, "ended": ended,
                                              "catalogEventId": existing["id"] if existing else None})
-                if ended and not existing:
+                if not existing and (ended or start.astimezone(KST).date() > last_day):
                     continue
                 if existing:
                     changes = {}
@@ -272,15 +276,19 @@ def review_rows(sources, catalog, now, calendar_sources):
     return candidates, errors, calendar_matches
 
 
-def collect(policy, catalog, now, observations=None, fetch=load_feed, fetch_calendar=load_calendar):
+def collect(policy, catalog, now, observations=None, fetch=load_feed, fetch_calendar=load_calendar,
+            *, fetch_public=download, discovery_state=None, lookahead_days=45, notice_lookback_hours=72):
     sources, errors, skipped, fetched = [], [], [], []
     calendar_sources = set()
+    page_sources = set()
     ended_watches = []
+    discovery_leads = []
+    discovery_state = dict(discovery_state or {})
     events_by_id = {event["id"]: event for event in catalog["events"]}
     if observations is not None:
         if not isinstance(observations["events"], list):
             raise ValueError("expected events array in observations")
-        sources.append(("public-search", observations["events"]))
+        sources.append(("editor-reviewed", observations["events"]))
     for source in policy["sources"]:
         source_id = source["id"]
         if source["mode"] == "manual":
@@ -306,6 +314,28 @@ def collect(policy, catalog, now, observations=None, fetch=load_feed, fetch_cale
                 rows, calendar_errors, row_count = calendar_rows(calendar, source)
                 errors.extend(calendar_errors)
                 calendar_sources.add(source_id)
+            elif source["mode"] == "public-meetup-sitemap":
+                entries = sitemap_entries(source, fetch_public)
+                rows, state, page_errors, requested = meetup_rows(
+                    source, entries, discovery_state.get(source_id, {}), fetch_public, DAYTIME_RAVE.search)
+                discovery_state[source_id] = state
+                errors.extend(page_errors)
+                page_sources.add(source_id)
+                fetched.append({"source": source_id, "scanned_rows": len(entries), "matched_rows": len(rows),
+                                "details_fetched": requested, "details_pending": len(entries) - len(state),
+                                "publicPage": source["publicPage"]})
+                sources.append((source_id, rows))
+                continue
+            elif source["mode"] == "public-newsletter-sitemap":
+                entries = sitemap_entries(source, fetch_public)
+                notices = newsletter_notices(entries, source_id, now.astimezone(KST), notice_lookback_hours)
+                discovery_leads.extend(notices)
+                fetched.append({"source": source_id, "scanned_rows": len(entries), "matched_rows": 0,
+                                "recent_posts": len(notices), "publicPage": source["publicPage"]})
+                continue
+            elif source["mode"] == "public-weekly-list":
+                rows, row_count = localbody_rows(source, fetch_public, DAYTIME_RAVE.search, KST)
+                page_sources.add(source_id)
             else:
                 raise ValueError("unknown source mode")
             sources.append((source_id, rows))
@@ -313,11 +343,14 @@ def collect(policy, catalog, now, observations=None, fetch=load_feed, fetch_cale
             if source.get("publicPage"):
                 stats["publicPage"] = source["publicPage"]
             fetched.append(stats)
-        except (OSError, KeyError, TypeError, ValueError, ImportError) as error:
+        except (OSError, KeyError, TypeError, ValueError, ImportError, ParseError) as error:
             errors.append({"source": source_id, "error": str(error)})
-    candidates, row_errors, calendar_matches = review_rows(sources, catalog, now, calendar_sources)
+    candidates, row_errors, observed = review_rows(sources, catalog, now, calendar_sources | page_sources, lookahead_days)
     return {"checked_at": now.isoformat(), "fetched": fetched, "skipped_manual": skipped,
-            "skipped_ended_watches": ended_watches, "calendar_matches": calendar_matches,
+            "lookahead_days": lookahead_days, "notice_lookback_hours": notice_lookback_hours,
+            "skipped_ended_watches": ended_watches, "calendar_matches": [row for row in observed if row["source"] in calendar_sources],
+            "event_page_matches": [row for row in observed if row["source"] in page_sources],
+            "discovery_leads": discovery_leads, "discovery_state": discovery_state,
             "candidates": candidates, "errors": errors + row_errors}
 
 
@@ -327,6 +360,9 @@ def main():
     parser.add_argument("--catalog", type=Path, default=ROOT / "events.js")
     parser.add_argument("--policy", type=Path, default=ROOT / "source-policy.json")
     parser.add_argument("--observations", type=Path, help="JSON metadata observed in public search")
+    parser.add_argument("--discovery-state", type=Path, help="Reusable state for public event discovery")
+    parser.add_argument("--lookahead-days", type=int, default=45, help="Days ahead for new event candidates")
+    parser.add_argument("--notice-lookback-hours", type=int, default=72, help="Hours back for recent editorial links")
     parser.add_argument("--as-of", help="ISO time with offset, useful for reproducing a review")
     args = parser.parse_args()
     try:
@@ -335,9 +371,19 @@ def main():
         if args.action == "audit":
             result = audit(catalog, now)
         else:
+            if args.lookahead_days <= 0 or args.notice_lookback_hours <= 0:
+                raise ValueError("collection windows must be positive")
             policy = json.loads(args.policy.read_text(encoding="utf-8"))
             observations = json.loads(args.observations.read_text(encoding="utf-8")) if args.observations else None
-            result = collect(policy, catalog, now, observations)
+            state_path = args.discovery_state
+            state = json.loads(state_path.read_text(encoding="utf-8")) if state_path and state_path.exists() else {}
+            result = collect(policy, catalog, now, observations, discovery_state=state,
+                             lookahead_days=args.lookahead_days, notice_lookback_hours=args.notice_lookback_hours)
+            updated = result.pop("discovery_state")
+            if state_path:
+                temporary = state_path.with_suffix(".tmp")
+                temporary.write_text(json.dumps(updated, ensure_ascii=False), encoding="utf-8")
+                temporary.replace(state_path)
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return bool(result.get("errors"))
     except (OSError, KeyError, TypeError, ValueError) as error:

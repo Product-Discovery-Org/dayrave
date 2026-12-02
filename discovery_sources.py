@@ -1,0 +1,155 @@
+"""Extract event facts and new-issue links from public discovery pages."""
+
+import re
+from datetime import date, datetime, time, timedelta
+from html.parser import HTMLParser
+from urllib.error import HTTPError
+from urllib.parse import urljoin, urlsplit
+from xml.etree import ElementTree
+
+
+TIME_RANGE = re.compile(r"\b(\d{2}:\d{2})(?:\s*[–—-]\s*(\d{2}:\d{2}))?")
+
+
+def sitemap_entries(source, download):
+    root = ElementTree.fromstring(download(source["url"], "application/xml"))
+    if root.tag.split("}")[-1] != "urlset":
+        raise ValueError("expected a sitemap urlset")
+    host = urlsplit(source["url"]).hostname
+    entries = {}
+    for node in root.findall("{*}url"):
+        url = node.findtext("{*}loc", "")
+        address = urlsplit(url)
+        if (address.scheme == "https" and address.netloc == host
+                and re.fullmatch(source["pathPattern"], address.path) and not address.query and not address.fragment):
+            entries[url] = node.findtext("{*}lastmod", "")
+    return entries
+
+
+def newsletter_notices(entries, source_id, now, lookback_hours):
+    notices = []
+    for url, updated in entries.items():
+        if not updated:
+            continue
+        published = datetime.fromisoformat(updated)
+        if published.tzinfo is None:
+            published = datetime.combine(published.date(), time.min, now.tzinfo)
+        if now - timedelta(hours=lookback_hours) <= published <= now:
+            notices.append({"source": source_id, "action": "review_source_post", "sourceUrl": url,
+                            "sitemapDate": updated})
+    return sorted(notices, key=lambda notice: notice["sitemapDate"], reverse=True)
+
+
+class MeetupDetail(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.title = ""
+        self.starts_at = ""
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == "meta" and attrs.get("property") == "og:title":
+            self.title = attrs.get("content", "").removesuffix(" | SMCC")
+        if tag == "time" and not self.starts_at:
+            self.starts_at = attrs.get("datetime", "")
+
+
+def meetup_rows(source, entries, previous, download, is_rave):
+    """Revisit only changed public event pages, newest changes first."""
+    current, errors = {}, []
+    fetched = 0
+    for url, updated in sorted(entries.items(), key=lambda entry: entry[1], reverse=True):
+        cached = previous.get(url)
+        if cached and cached["lastmod"] == updated and updated:
+            current[url] = cached
+            continue
+        if fetched >= source["maxDetailPages"]:
+            continue
+        fetched += 1
+        try:
+            page = MeetupDetail()
+            page.feed(download(url, "text/html", 1_500_000).decode("utf-8"))
+            if not page.title or not page.starts_at:
+                raise ValueError("public event title or start missing")
+            datetime.fromisoformat(page.starts_at)
+            event = {"title": page.title, "startsAt": page.starts_at, "sourceUrl": url} if is_rave(page.title) else None
+            current[url] = {"lastmod": updated, "event": event}
+        except HTTPError as error:
+            if error.code in {404, 410}:
+                current[url] = {"lastmod": updated, "event": None}
+            else:
+                errors.append({"source": source["id"], "sourceUrl": url, "error": str(error)})
+                if error.code in {401, 403, 429}:
+                    break
+        except (OSError, ValueError) as error:
+            errors.append({"source": source["id"], "sourceUrl": url, "error": str(error)})
+    # Keep unchanged entries after a rate limit so they need not be downloaded again.
+    for url, cached in previous.items():
+        if url not in current and entries.get(url) == cached["lastmod"]:
+            current[url] = cached
+    return [entry["event"] for entry in current.values() if entry["event"]], current, errors, fetched
+
+
+class LocalBodyIndex(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.day = ""
+        self.row = None
+        self.field = None
+        self.entries = []
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        classes = attrs.get("class", "").split()
+        if tag == "time" and re.fullmatch(r"\d{4}-\d{2}-\d{2}", attrs.get("datetime", "")):
+            self.day = attrs["datetime"]
+        if tag == "article" and "ev-row" in classes:
+            self.row = {"day": self.day, "title": "", "timing": ""}
+        if self.row is None:
+            return
+        if tag == "a" and "ev-title-link" in classes:
+            self.row["href"] = attrs.get("href", "")
+            self.field = "title"
+        if tag == "p" and "ev-meta" in classes:
+            self.field = "timing"
+
+    def handle_data(self, data):
+        if self.row is not None and self.field:
+            self.row[self.field] += data
+
+    def handle_endtag(self, tag):
+        if tag in {"a", "p"}:
+            self.field = None
+        if tag == "article" and self.row is not None:
+            self.entries.append(self.row)
+            self.row = None
+
+
+def localbody_rows(source, download, is_rave, timezone):
+    parser = LocalBodyIndex()
+    parser.feed(download(source["url"], "text/html", 1_500_000).decode("utf-8"))
+    if not parser.entries:
+        raise ValueError("public weekly event list is missing")
+    rows = []
+    for entry in parser.entries:
+        title = entry["title"].strip()
+        href = entry.get("href", "")
+        if not is_rave(title) or not re.fullmatch(r"/en/events/[a-f0-9-]{36}", href):
+            continue
+        day = date.fromisoformat(entry["day"])
+        clock = TIME_RANGE.search(entry["timing"])
+        url = urljoin(source["url"], href)
+        row = {"title": title, "sourceUrl": url, "startsAt": day.isoformat()}
+        if clock:
+            start = datetime.combine(day, time.fromisoformat(clock[1]), timezone)
+            row["startsAt"] = start.isoformat()
+            if clock[2]:
+                end = datetime.combine(day, time.fromisoformat(clock[2]), timezone)
+                row["endsAt"] = (end if end > start else end + timedelta(days=1)).isoformat()
+        existing_id = source.get("eventAliases", {}).get(href)
+        if existing_id:
+            row["eventId"] = existing_id
+            if not clock:
+                continue
+        rows.append(row)
+    return rows, len(parser.entries)
