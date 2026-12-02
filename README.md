@@ -18,6 +18,10 @@ python3 -m http.server 8765 --bind 127.0.0.1
 
 카드와 상세의 하트로 행사당 브라우저 한 건을 저장한다. 하트 옆 숫자는 전체 저장 수다. 이 브라우저에서 기존에 저장한 행사는 처음 다시 방문할 때 합산한다. 계정, 이름, 연락처 없이 브라우저에서 만든 임의 식별자의 해시만 Vercel 비공개 Blob에 저장한다. `BLOB_READ_WRITE_TOKEN`은 프로젝트에 연결된 Blob에서 주입된다. 정적 로컬 실행은 개인 저장함을 사용할 수 있다.
 
+## 행사 제보
+
+상단 `행사 제보`에서 주최사 공고나 예매 페이지의 공개 HTTPS 링크를 받는다. 접수된 링크와 접수 시각은 프로젝트 Storage의 비공개 Blob `dayrave-saves` 아래 `reports/production/`에서 확인한다. Preview의 제보는 `reports/preview/`에 저장된다. 같은 링크가 다시 들어오면 첫 접수 기록을 유지한다. 운영자가 원문을 확인한 뒤 기존 검수 절차로 카탈로그에 반영한다.
+
 ## 행사 수집과 검수
 
 [GitHub Actions](https://github.com/Product-Discovery-Org/dayrave/actions/workflows/collect-events.yml)가 한국 시간 00:17부터 3시간마다 실행된다. 새 행사 후보는 오늘부터 45일 안에 시작하는 일정, 뉴스레터 링크는 최근 72시간을 확인한다. 시간 범위는 저장소 Actions 변수 `DAYRAVE_LOOKAHEAD_DAYS`와 `DAYRAVE_NOTICE_LOOKBACK_HOURS`로 조정한다. `Run workflow`로 즉시 실행할 수도 있다.

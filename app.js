@@ -262,6 +262,7 @@ function render({ animate = false } = {}) {
   ui.list.replaceChildren(...result.map(event => eventCard(event, now)));
   ui.count.textContent = `${views[currentView]} ${result.length}건`;
   ui.savedCount.textContent = String(saved.size);
+  ui.savedCount.hidden = saved.size === 0;
   ui.empty.hidden = result.length > 0;
   if (!result.length) setEmpty(hasFilters);
   for (const link of ui.links) {
@@ -432,6 +433,56 @@ function setupHeroCarousel() {
   setPlaying(playing);
 }
 
+function setupReportForm() {
+  const dialog = document.querySelector("#report-dialog");
+  const form = document.querySelector("#report-form");
+  const input = document.querySelector("#report-url");
+  const status = document.querySelector("#report-status");
+  const submit = form.querySelector("button[type=submit]");
+
+  function showStatus(message, error = false) {
+    status.toggleAttribute("data-error", error);
+    status.textContent = message;
+  }
+
+  document.querySelector("#open-report").addEventListener("click", () => dialog.showModal());
+  input.addEventListener("input", () => showStatus(""));
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (submit.disabled) return;
+    if (location.protocol === "file:") {
+      showStatus("제보는 dayrave.click에서 보낼 수 있어요.", true);
+      return;
+    }
+
+    submit.disabled = true;
+    input.readOnly = true;
+    showStatus("제보를 보내고 있어요.");
+    try {
+      const response = await fetch("/api/reports", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: input.value }),
+        signal: AbortSignal.timeout(12000),
+      });
+      if (response.status === 400) {
+        showStatus("https://로 시작하는 공개 공고 링크를 입력해 주세요.", true);
+        input.focus();
+        return;
+      }
+      if (!response.ok) throw new Error("Event report request failed");
+      const { status: result } = await response.json();
+      form.reset();
+      showStatus(result === "duplicate" ? "이미 접수된 공고 링크예요." : "제보를 받았어요. 원문을 확인할게요.");
+    } catch {
+      showStatus("제보를 보내지 못했어요. 잠시 후 다시 시도해 주세요.", true);
+    } finally {
+      submit.disabled = false;
+      input.readOnly = false;
+    }
+  });
+}
+
 const regions = [...new Set(events.map(event => event.region))];
 regions.sort((a, b) => (regionOrder.indexOf(a) + 1 || 999) - (regionOrder.indexOf(b) + 1 || 999) || a.localeCompare(b, "ko"));
 for (const region of regions) ui.region.add(new Option(region, region));
@@ -481,5 +532,6 @@ document.addEventListener("visibilitychange", () => {
   void syncSaves();
 });
 setupHeroCarousel();
+setupReportForm();
 changeView(Boolean(location.hash));
 void syncSaves();
