@@ -10,7 +10,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 from xml.etree.ElementTree import ParseError
 
-from discovery_sources import localbody_rows, meetup_rows, newsletter_notices, sitemap_entries
+from discovery_sources import localbody_rows, meetup_rows, newsletter_notices, organizer_ticket_notices, sitemap_entries
 
 
 ROOT = Path(__file__).resolve().parent
@@ -63,10 +63,55 @@ def event_time(value, end=False):
     return parsed
 
 
+def index_event_sources(events):
+    indexed = {}
+    for event in events:
+        aliases = event.get("sourceAliases", [])
+        if not isinstance(aliases, list) or not all(isinstance(alias, str) for alias in aliases):
+            raise ValueError(f'{event["id"]}: sourceAliases must be a list of URLs')
+        start = event_time(event["startsAt"])
+        for url in (event["sourceUrl"], *aliases):
+            key = (canonical_url(url), start)
+            if key in indexed:
+                raise ValueError(f'{event["id"]}: duplicate link and date')
+            indexed[key] = event
+    return indexed
+
+
+def read_discovery_state(path, policy):
+    state = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(state, dict) or not all(isinstance(entries, dict) for entries in state.values()):
+        raise ValueError("discovery state must map source IDs to entries")
+    for source in policy["sources"]:
+        source_id = source["id"]
+        entries = state.get(source_id, {})
+        if source["mode"] == "public-organizer-ticket-links":
+            for first_seen in entries.values():
+                try:
+                    if datetime.fromisoformat(first_seen).utcoffset() is None:
+                        raise ValueError("missing UTC offset")
+                except (TypeError, ValueError) as error:
+                    raise ValueError(f"{source_id}: invalid first-seen timestamp") from error
+        elif source["mode"] == "public-meetup-sitemap":
+            for entry in entries.values():
+                if not isinstance(entry, dict) or not isinstance(entry.get("lastmod"), str) or "event" not in entry:
+                    raise ValueError(f"{source_id}: invalid cached meetup entry")
+                event = entry["event"]
+                if event is not None and (not isinstance(event, dict) or not all(
+                        isinstance(event.get(field), str) and event[field].strip()
+                        for field in ("title", "startsAt", "sourceUrl"))):
+                    raise ValueError(f"{source_id}: invalid cached meetup event")
+                if event is not None:
+                    try:
+                        event_time(event["startsAt"])
+                    except ValueError as error:
+                        raise ValueError(f"{source_id}: invalid cached meetup start") from error
+    return state
+
+
 def audit(catalog, now):
     last_reviewed = date.fromisoformat(catalog["lastReviewed"])
     ids = set()
-    fingerprints = set()
     review = []
     for event in catalog["events"]:
         event_id = event["id"]
@@ -90,7 +135,6 @@ def audit(catalog, now):
             raise ValueError(f"{event_id}: event ends before start")
         if event.get("deadline") and event_time(event["deadline"]) > end:
             raise ValueError(f"{event_id}: registration deadline is past the event")
-        source = canonical_url(event["sourceUrl"])
         if "kakaoPlaceId" in event:
             place_id = event["kakaoPlaceId"]
             address = event.get("address")
@@ -100,10 +144,6 @@ def audit(catalog, now):
                 raise ValueError(f"{event_id}: Kakao Map place ID requires a public address")
         if event.get("supportUrl"):
             canonical_url(event["supportUrl"])
-        fingerprint = (source, start)
-        if fingerprint in fingerprints:
-            raise ValueError(f"{event_id}: duplicate link and date")
-        fingerprints.add(fingerprint)
         checked = date.fromisoformat(event["checkedAt"])
         if checked > last_reviewed or checked > now.astimezone(KST).date():
             raise ValueError(f"{event_id}: inconsistent source check date")
@@ -114,6 +154,7 @@ def audit(catalog, now):
             if checked <= now.astimezone(KST).date() - timedelta(days=2) or start - now < timedelta(days=2):
                 review.append({"title": event["title"], "sourceUrl": event["sourceUrl"],
                                "reason": "행사 임박 또는 확인일 경과"})
+    index_event_sources(catalog["events"])
     return {"published_events": len(ids), "needs_manual_recheck": review}
 
 
@@ -217,8 +258,7 @@ def public_festival_rows(fetch, now):
 
 
 def review_rows(sources, catalog, now, observed_sources, lookahead_days):
-    published = {(canonical_url(event["sourceUrl"]), event_time(event["startsAt"])): event
-                 for event in catalog["events"]}
+    published = index_event_sources(catalog["events"])
     by_id = {event["id"]: event for event in catalog["events"]}
     comparable = {"startsAt", "endsAt", "deadline"}
     seen = set()
@@ -340,6 +380,15 @@ def collect(policy, catalog, now, observations=None, fetch=load_feed, fetch_cale
                 fetched.append({"source": source_id, "scanned_rows": len(entries), "matched_rows": 0,
                                 "recent_posts": len(notices), "publicPage": source["publicPage"]})
                 continue
+            elif source["mode"] == "public-organizer-ticket-links":
+                notices, state, row_count, matched_rows = organizer_ticket_notices(
+                    source, discovery_state.get(source_id, {}), fetch_public, DAYTIME_RAVE.search,
+                    now.astimezone(KST), notice_lookback_hours)
+                discovery_state[source_id] = state
+                discovery_leads.extend(notices)
+                fetched.append({"source": source_id, "scanned_rows": row_count, "matched_rows": matched_rows,
+                                "recent_posts": len(notices), "publicPage": source["url"]})
+                continue
             elif source["mode"] == "public-weekly-list":
                 rows, row_count = localbody_rows(source, fetch_public, DAYTIME_RAVE.search, KST)
                 page_sources.add(source_id)
@@ -363,7 +412,7 @@ def collect(policy, catalog, now, observations=None, fetch=load_feed, fetch_cale
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("audit", "collect"))
+    parser.add_argument("action", choices=("audit", "collect", "check-discovery-state"))
     parser.add_argument("--catalog", type=Path, default=ROOT / "events.js")
     parser.add_argument("--policy", type=Path, default=ROOT / "source-policy.json")
     parser.add_argument("--observations", type=Path, help="JSON metadata observed in public search")
@@ -373,6 +422,12 @@ def main():
     parser.add_argument("--as-of", help="ISO time with offset, useful for reproducing a review")
     args = parser.parse_args()
     try:
+        if args.action == "check-discovery-state":
+            if args.discovery_state is None:
+                parser.error("check-discovery-state requires --discovery-state")
+            policy = json.loads(args.policy.read_text(encoding="utf-8"))
+            read_discovery_state(args.discovery_state, policy)
+            return 0
         now = event_time(args.as_of) if args.as_of else datetime.now(KST)
         catalog = read_catalog(args.catalog)
         if args.action == "audit":
@@ -383,7 +438,7 @@ def main():
             policy = json.loads(args.policy.read_text(encoding="utf-8"))
             observations = json.loads(args.observations.read_text(encoding="utf-8")) if args.observations else None
             state_path = args.discovery_state
-            state = json.loads(state_path.read_text(encoding="utf-8")) if state_path and state_path.exists() else {}
+            state = read_discovery_state(state_path, policy) if state_path and state_path.exists() else {}
             result = collect(policy, catalog, now, observations, discovery_state=state,
                              lookahead_days=args.lookahead_days, notice_lookback_hours=args.notice_lookback_hours)
             updated = result.pop("discovery_state")

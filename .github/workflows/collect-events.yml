@@ -52,17 +52,41 @@ jobs:
           python3 catalog_tool.py audit > review/catalog-audit.json
 
       - name: Restore previous discovery state
+        id: restore_state
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          previous=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow collect-events.yml \
-            --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-          if [ -n "$previous" ]; then
-            gh run download "$previous" --repo "$GITHUB_REPOSITORY" --name dayrave-discovery-state \
-              --dir "$RUNNER_TEMP" || echo 'No discovery state from the previous successful run.'
+          set -o pipefail
+          api="repos/$GITHUB_REPOSITORY/actions"
+          # State artifacts expire after seven days. Include a day between run creation and upload.
+          since=$(date -u -d '8 days ago' +%FT%TZ)
+          collector_runs=$(gh api --method GET --paginate --slurp "$api/workflows/collect-events.yml/runs" \
+            -f branch=main -f "created=>=$since" -F per_page=100 | jq -c '[.[].workflow_runs[].id]')
+          snapshots=$(gh api --method GET --paginate --slurp "$api/artifacts" \
+            -f name=dayrave-discovery-state -F per_page=100 | jq -r --argjson runs "$collector_runs" '
+            [.[].artifacts[] | select(.expired == false and (.workflow_run.id as $id | $runs | index($id)) != null)]
+            | sort_by([.created_at, .id]) | reverse | .[:3][] | [.id, .workflow_run.id] | @tsv')
+          if [ -z "$snapshots" ]; then
+            exit 0
           fi
+          restore_dir=$(mktemp -d "$RUNNER_TEMP/dayrave-restore.XXXXXX")
+          while read -r artifact_id run_id; do
+            if [ "$(timeout 15s gh api --method GET "$api/runs/$run_id/artifacts" \
+              -f name=dayrave-review --jq 'any(.artifacts[]; .expired == false)')" = "true" ] \
+              && timeout 15s gh api "$api/artifacts/$artifact_id/zip" > "$restore_dir/state.zip" \
+              && unzip -p "$restore_dir/state.zip" dayrave-discovery.json > "$restore_dir/state.json" \
+              && python3 catalog_tool.py check-discovery-state --discovery-state "$restore_dir/state.json"; then
+              mv "$restore_dir/state.json" "$RUNNER_TEMP/dayrave-discovery.json"
+              echo "Restored discovery state from artifact $artifact_id."
+              exit 0
+            fi
+            echo "::warning::Could not restore discovery state from artifact $artifact_id."
+          done <<< "$snapshots"
+          echo 'degraded=true' >> "$GITHUB_OUTPUT"
+          echo "::warning::No usable discovery state. Continuing collection without saving a replacement state."
 
       - name: Fetch sources and detect changes
+        id: collect_sources
         env:
           LOOKAHEAD_DAYS: ${{ vars.DAYRAVE_LOOKAHEAD_DAYS || '45' }}
           NOTICE_LOOKBACK_HOURS: ${{ vars.DAYRAVE_NOTICE_LOOKBACK_HOURS || '72' }}
@@ -73,9 +97,15 @@ jobs:
             printf '%s' "$EDITORIAL_OBSERVATIONS" > "$RUNNER_TEMP/dayrave-observations.json"
             extra+=(--observations "$RUNNER_TEMP/dayrave-observations.json")
           fi
+          status=0
           python3 catalog_tool.py collect --lookahead-days "$LOOKAHEAD_DAYS" \
             --notice-lookback-hours "$NOTICE_LOOKBACK_HOURS" \
-            --discovery-state "$RUNNER_TEMP/dayrave-discovery.json" "${extra[@]}" > review/event-candidates.json
+            --discovery-state "$RUNNER_TEMP/dayrave-discovery.json" "${extra[@]}" > review/event-candidates.json || status=$?
+          # The collector emits its report after writing the state, including on source errors.
+          if [ -s "$RUNNER_TEMP/dayrave-discovery.json" ] && python3 -m json.tool review/event-candidates.json >/dev/null 2>&1; then
+            echo 'checkpoint_ready=true' >> "$GITHUB_OUTPUT"
+          fi
+          exit "$status"
 
       - name: Summarize results
         if: always()
@@ -100,11 +130,12 @@ jobs:
               observed = data['calendar_matches'] + data['event_page_matches']
               ongoing = sum(not event['ended'] for event in observed)
               print(f'- 공개 채널에서 확인한 레이브 {len(observed)}건 · 종료 전 {ongoing}건')
-              print(f'- 최근 뉴스레터 검수 링크 {len(data["discovery_leads"])}건')
+              print(f'- 최근 뉴스레터·주최사 티켓 검수 링크 {len(data["discovery_leads"])}건')
               print(f'- 신규 후보 {new}건 · 변경 후보 {update}건 · 오류 {len(data["errors"])}건')
           PY
 
       - name: Upload review results
+        id: upload_review
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -114,7 +145,10 @@ jobs:
           retention-days: 14
 
       - name: Save discovery state for the next run
-        if: success()
+        if: >-
+          ${{ !cancelled() && steps.collect_sources.outputs.checkpoint_ready == 'true'
+              && steps.restore_state.outputs.degraded != 'true'
+              && steps.upload_review.outcome == 'success' && steps.upload_review.outputs.artifact-id != '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dayrave-discovery-state

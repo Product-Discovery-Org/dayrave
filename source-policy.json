@@ -42,6 +42,14 @@
         "/en/events/d4866a4a-30f4-40b7-bbad-bd0d2535da5e": "project120130-tinder-2026-12-05"
       }
     },
+    {
+      "id": "sceneshop-ticket-links",
+      "mode": "public-organizer-ticket-links",
+      "url": "https://link.inpock.co.kr/sceneshop",
+      "ticketHost": "articket.co.kr",
+      "ticketPathPattern": "/work/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}",
+      "permission": "인포크 공개 프로필에서 ARTICKET 행사 제목과 링크만 읽음. https://link.inpock.co.kr/robots.txt"
+    },
     {"id": "organizer-and-venue", "mode": "manual", "note": "공식 공지와 행사장 사후 기록 우선. 출처 링크와 직접 확인한 사실만 기록."},
     {"id": "tinder", "mode": "manual", "note": "공개 행사 페이지에서 개별 확인. 자동 추출 대상에서 제외."},
     {"id": "resident-advisor", "mode": "manual", "note": "행사 탐색과 원문 대조용. 약관상 자동 추출은 별도 허가 확인 이후 검토."},

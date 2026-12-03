@@ -1,8 +1,11 @@
+import json
 import re
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
-from catalog_tool import collect
+from catalog_tool import ROOT, audit, collect, read_catalog, read_discovery_state
 from discovery_sources import localbody_rows, meetup_rows, newsletter_notices, sitemap_entries
 
 
@@ -11,6 +14,8 @@ NOW = datetime.fromisoformat("2026-12-02T20:30:00+09:00")
 SITE = {"id": "meetup", "url": "https://example.org/sitemap.xml", "pathPattern": "/events/[a-z-]+",
         "maxDetailPages": 1}
 RAVE = re.compile("rave", re.I)
+GARDEN_ID = "morning-garden-2026-12-13"
+GARDEN_TINDER_URL = "https://events.tinder.com/ko/events/seoul/seoul/moring-garden-rave-41631545-54dc-4a4d-8e24-f5efdaf7834d/"
 
 
 class DiscoverySourcesTest(unittest.TestCase):
@@ -33,11 +38,74 @@ class DiscoverySourcesTest(unittest.TestCase):
         _, state, _, fetched = meetup_rows(SITE, {}, state, lambda *_: self.fail("refetched"), RAVE.search)
         self.assertEqual((fetched, state), (0, {}))
 
+    def test_meetup_without_offset_is_not_cached_and_can_be_retried(self):
+        entries = {URL: "2026-12-02"}
+        html = b'<meta property="og:title" content="Morning Rave"><time datetime="2026-12-07T09:00:00">'
+        events, state, errors, fetched = meetup_rows(SITE, entries, {}, lambda *_: html, RAVE.search)
+        self.assertEqual((events, state, fetched), ([], {}, 1))
+        self.assertIn("UTC offset", errors[0]["error"])
+
+        corrected = html.replace(b'09:00:00"', b'09:00:00+09:00"')
+        events, _, errors, fetched = meetup_rows(SITE, entries, state, lambda *_: corrected, RAVE.search)
+        self.assertEqual((fetched, errors), (1, []))
+        self.assertEqual(events[0]["startsAt"], "2026-12-07T09:00:00+09:00")
+
     def test_editorial_links_use_publish_date_window(self):
         recent = "https://example.org/p/recent"
         older = "https://example.org/p/older"
         entries = {recent: "2026-12-02", older: "2026-11-27"}
         self.assertEqual([entry["sourceUrl"] for entry in newsletter_notices(entries, "gstv", NOW, 72)], [recent])
+
+    def test_organizer_ticket_links_preserve_first_seen_and_detect_new_links(self):
+        source = {"id": "organizer", "mode": "public-organizer-ticket-links",
+                  "url": "https://organizer.example/links", "ticketHost": "tickets.example",
+                  "ticketPathPattern": "/work/[a-z-]+", "permission": "public organizer page"}
+        first, second = ("https://tickets.example/work/garden", "https://tickets.example/work/coffee")
+        links = (f'<a href="{first}?utm_source=ig"><style>span {{color:red}}</style>'
+                 '<span>Morning Garden Rave</span> Ticket</a>')
+        ignored = '<a href="https://different.example/work/garden">Coffee Rave</a>'
+        ignored += '<a href="https://tickets.example/work/radio">House radio</a>'
+        options = {"policy": {"sources": [source]}, "catalog": {"events": []}, "notice_lookback_hours": 72}
+        initial = collect(**options, now=NOW, fetch_public=lambda *_: (links + ignored).encode())
+        self.assertEqual([lead["sourceUrl"] for lead in initial["discovery_leads"]], [first])
+        self.assertEqual(initial["discovery_leads"][0]["title"], "Morning Garden Rave Ticket")
+        self.assertEqual(initial["candidates"], [])
+
+        gap = collect(**options, now=NOW + timedelta(hours=1), discovery_state=initial["discovery_state"],
+                      fetch_public=lambda *_: ignored.encode())
+        self.assertEqual(gap["discovery_leads"], [])
+        self.assertEqual(gap["fetched"][0]["matched_rows"], 0)
+
+        links += f'<a href="{second}">Coffee Rave</a>'
+        review_time = NOW + timedelta(hours=73)
+        replay = collect(**options, now=review_time, discovery_state=gap["discovery_state"],
+                         fetch_public=lambda *_: (links + ignored).encode())
+        self.assertEqual([lead["sourceUrl"] for lead in replay["discovery_leads"]], [second])
+        self.assertEqual(replay["discovery_state"]["organizer"][first], NOW.isoformat())
+
+    def test_discovery_state_rejects_unusable_source_entries(self):
+        policy = {"sources": [
+            {"id": "organizer", "mode": "public-organizer-ticket-links"},
+            {"id": "meetup", "mode": "public-meetup-sitemap"},
+        ]}
+        with TemporaryDirectory() as directory:
+            state_file = Path(directory) / "state.json"
+            valid = {"organizer": {URL: NOW.isoformat()}, "meetup": {URL: {"lastmod": "", "event": None}}}
+            state_file.write_text(json.dumps(valid), encoding="utf-8")
+            self.assertEqual(read_discovery_state(state_file, policy), valid)
+            for first_seen in ("invalid-first-seen", NOW.replace(tzinfo=None).isoformat(), {}):
+                with self.subTest(first_seen=first_seen):
+                    state_file.write_text(json.dumps({**valid, "organizer": {URL: first_seen}}), encoding="utf-8")
+                    with self.assertRaisesRegex(ValueError, "organizer: invalid first-seen timestamp"):
+                        read_discovery_state(state_file, policy)
+            state_file.write_text(json.dumps({**valid, "meetup": {URL: {"lastmod": ""}}}), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "meetup: invalid cached meetup entry"):
+                read_discovery_state(state_file, policy)
+            cached = {"lastmod": "", "event": {"title": "Morning Rave", "startsAt": "2026-12-07T09:00:00",
+                                                   "sourceUrl": URL}}
+            state_file.write_text(json.dumps({**valid, "meetup": {URL: cached}}), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "meetup: invalid cached meetup start"):
+                read_discovery_state(state_file, policy)
 
     def test_weekly_listing_uses_public_day_and_time(self):
         html = '''<time datetime="2026-12-05"></time>
@@ -56,3 +124,33 @@ class DiscoverySourcesTest(unittest.TestCase):
         outside = collect({"sources": []}, {"events": []}, NOW, observations, lookahead_days=9)
         self.assertEqual(len(nearby["candidates"]), 1)
         self.assertEqual(outside["candidates"], [])
+
+    def test_garden_observations_from_old_and_current_links_match_one_event(self):
+        catalog = read_catalog(ROOT / "events.js")
+        event = next(event for event in catalog["events"] if event["id"] == GARDEN_ID)
+        row = {"title": event["title"], "startsAt": event["startsAt"]}
+        observations = {"events": [
+            {**row, "sourceUrl": GARDEN_TINDER_URL + "?utm_source=instagram"},
+            {**row, "sourceUrl": event["sourceUrl"]},
+        ]}
+        unchanged = collect({"sources": []}, catalog, NOW, observations)
+        self.assertEqual(unchanged["errors"], [])
+        self.assertEqual(unchanged["candidates"], [])
+        for observation in observations["events"]:
+            observation["registration"] = "closed"
+        changed = collect({"sources": []}, catalog, NOW, observations)
+        candidate, = changed["candidates"]
+        self.assertEqual((candidate["action"], candidate["eventId"]), ("review_update", GARDEN_ID))
+        self.assertEqual(candidate["changes"], {"registration": {"from": "announced", "to": "closed"}})
+
+    def test_catalog_rejects_a_previous_url_used_as_another_events_primary_url(self):
+        catalog = read_catalog(ROOT / "events.js")
+        event = next(event for event in catalog["events"] if event["id"] == GARDEN_ID)
+        event["sourceAliases"] = [GARDEN_TINDER_URL]
+        duplicate = {**event, "id": "duplicate-garden", "sourceUrl": GARDEN_TINDER_URL,
+                     "sourceAliases": []}
+        catalog["events"].append(duplicate)
+        with self.assertRaisesRegex(ValueError, "duplicate link and date"):
+            audit(catalog, NOW + timedelta(days=1))
+        with self.assertRaisesRegex(ValueError, "duplicate link and date"):
+            collect({"sources": []}, catalog, NOW)

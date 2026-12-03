@@ -12,7 +12,7 @@
 python3 -m http.server 8765 --bind 127.0.0.1
 ```
 
-2026년 12월 2일 확인 기준 실제 공고·기록 11건을 담았다. 예정 일정은 서울 3건이며, 지난 일정은 서울·부산·광주·전북 8건이다. 성수와 합정 일정은 Tinder 공개 공고에서 직접 확인했고, 신설동 하우스 러닝 클럽 일정은 GSTV 최신호에서 발견해 주최사 공고와 대조했다. 접수 기간이 지난 일정은 마감으로 표시한다. 현재 잔여석은 주최사 원문에서 확인한다.
+2026년 12월 3일 확인 기준 실제 공고·기록 11건을 담았다. 예정 일정은 서울 3건이며, 지난 일정은 서울·부산·광주·전북 8건이다. 성수 일정은 Tinder, 홍대 모닝가든레이브는 씬샵서울 공고와 ARTICKET에서 직접 확인했다. 신설동 하우스 러닝 클럽 일정은 GSTV 최신호에서 발견해 주최사 공고와 대조했다. 접수 기간이 지난 일정은 마감으로 표시한다. 현재 잔여석은 주최사 원문에서 확인한다.
 
 ## 행사 저장
 
@@ -24,7 +24,7 @@ python3 -m http.server 8765 --bind 127.0.0.1
 
 ## 행사 수집과 검수
 
-[GitHub Actions](https://github.com/Product-Discovery-Org/dayrave/actions/workflows/collect-events.yml)가 한국 시간 00:17부터 3시간마다 실행된다. 새 행사 후보는 오늘부터 45일 안에 시작하는 일정, 뉴스레터 링크는 최근 72시간을 확인한다. 시간 범위는 저장소 Actions 변수 `DAYRAVE_LOOKAHEAD_DAYS`와 `DAYRAVE_NOTICE_LOOKBACK_HOURS`로 조정한다. `Run workflow`로 즉시 실행할 수도 있다.
+[GitHub Actions](https://github.com/Product-Discovery-Org/dayrave/actions/workflows/collect-events.yml)가 한국 시간 00:17부터 3시간마다 실행된다. 새 행사 후보는 오늘부터 45일 안에 시작하는 일정, 뉴스레터 및 주최사 티켓 검수 링크는 최근 72시간 범위를 사용한다. 시간 범위는 저장소 Actions 변수 `DAYRAVE_LOOKAHEAD_DAYS`와 `DAYRAVE_NOTICE_LOOKBACK_HOURS`로 조정한다. `Run workflow`로 즉시 실행할 수도 있다.
 
 | 수집 출처 | 범위 |
 | --- | --- |
@@ -33,9 +33,16 @@ python3 -m http.server 8765 --bind 127.0.0.1
 | [Local Body](https://localbody.blog/en/events) | 공개 주간 행사 목록에서 레이브 제목·일시·원문 링크를 읽는다. 12월 5일 성수 모닝레이브와 같은 회차는 기존 행사 ID와 대조한다. |
 | [서울모닝커피클럽](https://smcc.global/events) | 공개 사이트맵에서 발견한 모임 상세를 확인한다. 실행당 최대 16개 상세를 읽고, 변경되지 않은 페이지는 이전 성공 실행 결과를 재사용한다. 상업적 이용에는 SMCC 사전 동의가 필요하다. [이용약관](https://www.smcc.global/legal/terms) |
 | [GSTV](https://gaesoritv.beehiiv.com/archive) | 공개 사이트맵에서 최근 뉴스레터 링크를 발견한다. 자동 HTTP 요청으로는 본문이 403을 반환해, 편집자가 발행 호와 주최자 공고를 대조한다. |
+| [씬샵서울 인포크](https://link.inpock.co.kr/sceneshop) | 공개 프로필에서 레이브 제목이 붙은 ARTICKET 링크를 찾는다. 최초 감지 시점을 배치 상태에 저장하고, 검수 기간 동안 `discovery_leads`에 남긴다. 행사 날짜와 프로그램은 주최자 공고와 예매 페이지를 대조한다. [수집 범위](https://link.inpock.co.kr/robots.txt) |
 | [전국문화축제표준데이터](https://www.data.go.kr/data/15013104/standard.do) | 지역 축제 메타데이터. 카페 팝업과 소규모 모집 공고는 빠질 수 있다. |
 
 Luma는 공개 페이지의 `iCal 구독 추가`에서 제공하는 주소를 쓴다. 캘린더에서 모닝·커피·러닝·데이타임 레이브에 해당하는 제목을 고르고 행사 제목·일시·원문 링크를 검수 기록에 남긴다. 접수 가능 여부는 운영자가 원문에서 확인한다. [Luma 구독 안내](https://help.luma.com/p/ical-syncing)
+
+씬샵서울 인포크의 링크에는 12월 13일을 `SAT`로 표기한 사례가 있다. 모닝가든레이브 날짜는 주최팀 게시물과 ARTICKET 회차에서 일요일로 확인했다. 검수 링크의 제목을 행사 날짜로 해석하지 않는다.
+
+공식 예매 링크를 바꿨다면 같은 회차의 이전 공식 링크를 `events.js`의 `sourceAliases` 목록에 남긴다. 배치는 현재 링크와 이전 링크를 시작 시각과 함께 대조해 기존 행사로 연결한다. 카탈로그 검증은 같은 링크와 시작 시각이 중복되면 실패한다.
+
+배치는 현재 목록에 보이는 티켓 링크만 검수 후보에 포함한다. 같은 링크가 목록에서 빠졌다 돌아오면 저장된 최초 감지 시각을 유지한다. 일부 출처에 오류가 나면 실행에 실패를 표시한다. 검수 결과를 업로드한 실행은 생성된 수집 상태도 저장한다. 다음 실행은 `main`의 행사 수집 워크플로에서 검수 결과와 함께 생성된 상태 파일을 최신순으로 최대 세 개 확인한다. 기존 상태를 모두 복구할 수 없으면 경고를 남긴 뒤 수집하고, 그 실행의 상태 파일은 저장하지 않는다. 복구한 상태에 이전 감지 기록이 없으면 같은 티켓이 검수 후보로 다시 올라올 수 있다.
 
 Actions 실행 결과의 `dayrave-review`에서 `event-candidates.json`을 확인한다. `discovery_leads`는 편집자가 열어볼 발행물 링크, `candidates`는 일정이 확인된 신규·변경 행사다. `calendar_matches`와 `event_page_matches`에는 기존 목록과 일치한 행사와 지난 행사도 남긴다. 수집기는 추적 파라미터를 뺀 원문 링크와 시작 시각으로 대조한다. 원문 확인 후 `events.js`에 반영한다. 임박한 행사와 마지막 확인일에서 이틀이 지난 공고는 `catalog-audit.json`에서 재확인한다.
 
@@ -61,7 +68,9 @@ python3 -m venv .venv
 
 ### Tinder 공고 확인
 
-Tinder는 자동 수집 대상에서 제외한다. 같은 회차가 주최사·행사장 또는 Local Body 같은 외부 채널에 공개되면 해당 출처로 날짜와 시간을 검수하고, Tinder가 예매처일 경우 신청 링크로 남긴다. 성수 12월 5일 회차가 이 경로로 연결됐다. 합정 12월 13일 모닝가든레이브는 연결할 공개 피드를 확인하지 못해 기존 수동 확인을 유지한다. [Tinder 이용약관](https://policies.tinder.com/terms/intl/ko/)
+Tinder는 자동 수집 대상에서 제외한다. 같은 회차가 주최사·행사장 또는 Local Body 같은 외부 채널에 공개되면 해당 출처로 날짜와 시간을 검수하고, Tinder가 예매처일 경우 신청 링크로 남긴다. 성수 12월 5일 회차는 Local Body에서 연결됐고, 홍대 12월 13일 모닝가든레이브는 씬샵서울 프로필의 ARTICKET 링크에서 검수 후보로 감지한다. [Tinder 이용약관](https://policies.tinder.com/terms/intl/ko/)
+
+인스타그램에서만 발표되는 시간표, 인원, 참여 조건은 주최사 원문으로 확인한다. 공식 Business Discovery로 최근 게시물을 읽으려면 Meta 앱과 연동 계정 권한으로 대상 계정의 조회 가능 여부를 먼저 검증해야 한다. [Meta API 안내](https://www.postman.com/meta/instagram/documentation/6yqw8pt/instagram-api)
 
 외부 일정이 없으면 주최사가 제목·일시·장소와 공식 신청 링크를 제보하거나, 양측이 합의한 공개 캘린더를 공유하는 방식으로 받는다. 도입 전에는 운영자가 공개 공고를 개별 확인한다. [듣파형](https://dutpa.com/en/events/yless-morning-rave)도 레이브 소개 이력이 있는 수동 확인처다.
 

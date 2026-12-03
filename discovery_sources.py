@@ -40,6 +40,56 @@ def newsletter_notices(entries, source_id, now, lookback_hours):
     return sorted(notices, key=lambda notice: notice["sitemapDate"], reverse=True)
 
 
+class PublicLinks(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.links = []
+        self.current = None
+        self.ignored = False
+
+    def handle_starttag(self, tag, attrs):
+        if tag in {"script", "style"}:
+            self.ignored = True
+        if tag == "a":
+            self.current = (dict(attrs).get("href", ""), [])
+
+    def handle_data(self, data):
+        if self.current is not None and not self.ignored:
+            self.current[1].append(data)
+
+    def handle_endtag(self, tag):
+        if tag in {"script", "style"}:
+            self.ignored = False
+        if tag == "a" and self.current is not None:
+            href, parts = self.current
+            self.links.append((href, " ".join("".join(parts).split())))
+            self.current = None
+
+
+def organizer_ticket_notices(source, previous, download, is_rave, now, lookback_hours):
+    """Use only published ticket links, with first observation as the review timestamp."""
+    page = PublicLinks()
+    page.feed(download(source["url"], "text/html").decode("utf-8"))
+    if not page.links:
+        raise ValueError("public organizer links are missing")
+    notices, current = [], set()
+    first_seen_by_url = dict(previous)
+    for href, title in page.links:
+        address = urlsplit(href)
+        if (address.scheme != "https" or address.netloc != source["ticketHost"]
+                or not re.fullmatch(source["ticketPathPattern"], address.path) or not is_rave(title)):
+            continue
+        url = f"https://{address.netloc}{address.path}"
+        if url in current:
+            continue
+        current.add(url)
+        first_seen = first_seen_by_url.setdefault(url, now.isoformat())
+        if now - timedelta(hours=lookback_hours) <= datetime.fromisoformat(first_seen) <= now:
+            notices.append({"source": source["id"], "action": "review_source_post",
+                            "title": title[:160], "sourceUrl": url, "firstSeenAt": first_seen})
+    return notices, first_seen_by_url, len(page.links), len(current)
+
+
 class MeetupDetail(HTMLParser):
     def __init__(self):
         super().__init__()
@@ -71,8 +121,12 @@ def meetup_rows(source, entries, previous, download, is_rave):
             page.feed(download(url, "text/html", 1_500_000).decode("utf-8"))
             if not page.title or not page.starts_at:
                 raise ValueError("public event title or start missing")
-            datetime.fromisoformat(page.starts_at)
-            event = {"title": page.title, "startsAt": page.starts_at, "sourceUrl": url} if is_rave(page.title) else None
+            start = datetime.fromisoformat(page.starts_at)
+            event = None
+            if is_rave(page.title):
+                if len(page.starts_at) != 10 and start.utcoffset() is None:
+                    raise ValueError("public event start needs a UTC offset")
+                event = {"title": page.title, "startsAt": page.starts_at, "sourceUrl": url}
             current[url] = {"lastmod": updated, "event": event}
         except HTTPError as error:
             if error.code in {404, 410}:

@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: ko-KR
+inheritance: true
+reviews:
+  profile: quiet
+  path_instructions:
+    - path: "{**/*,.github/**}"
+      instructions: |
+        Prioritize findings with concrete user, security, or operational impact:
+
+        - Security vulnerabilities, including access-control failures, unsafe handling of untrusted inputs, and exposure of secrets or personal data.
+        - Material slowdowns or waste, including redundant network, API, or storage calls, repeated work on common paths, and unbounded processing.
+        - Reliability and correctness regressions that cause failed or duplicate collection, lost or incorrect event data, or broken browsing, registration, and saving flows.
+
+        For each finding, identify the affected code path, the trigger, and the consequence. Prefer a small fix that addresses the cause.
+        Skip cosmetic style, naming preferences, wording nits, speculative edge cases without a plausible trigger, and micro-optimizations without a material effect.
