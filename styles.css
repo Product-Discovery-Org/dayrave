@@ -63,10 +63,8 @@ ul { list-style: none; padding: 0; }
 .hero-title { font-size: clamp(51px, 6.35vw, 91px); font-weight: 900; line-height: .99; letter-spacing: -.095em; }
 .hero-title span { color: var(--lime); }
 .hero-description { margin-block: 20px 24px; font-size: 17px; line-height: 1.62; color: var(--muted); letter-spacing: -.03em; word-break: keep-all; }
-.hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
 .text-link { color: var(--muted); text-decoration: underline; text-underline-offset: 4px; }
 .text-link:hover { color: var(--lime); }
-.hero-actions .text-link { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 700; }
 .primary-button, .secondary-button {
   display: inline-flex;
   align-items: center;
