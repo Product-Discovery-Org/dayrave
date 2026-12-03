@@ -4,13 +4,15 @@
 
 ## 열기
 
-프로덕션은 [dayrave.vercel.app](https://dayrave.vercel.app/)에서 열 수 있다. Vercel은 `main`의 정적 웹 파일을 배포하며, 수집은 GitHub Actions에서 실행한다.
+프로덕션은 [dayrave.click](https://dayrave.click/)에서 열 수 있다. Vercel은 `main`의 정적 웹 파일을 배포하며, 수집은 GitHub Actions에서 실행한다.
 
 `index.html`을 브라우저에서 열면 된다. 로컬 서버로 확인하려면 이 폴더에서 다음 명령을 실행한 뒤 `http://127.0.0.1:8765`로 접속한다.
 
 ```sh
 python3 -m http.server 8765 --bind 127.0.0.1
 ```
+
+행사별 주소와 입문 가이드까지 확인하려면 `npm run build` 후 `python3 -m http.server 8765 --bind 127.0.0.1 --directory dist`를 실행한다. 배포 빌드는 `events.js`에서 행사별 HTML, 홈의 기본 목록과 사이트맵을 만든다. 검색 서비스 등록과 첫 게시물 초안은 [검색 노출 운영 문서](docs/search-launch.md)에 있다.
 
 `이번 주말 행사 보기`는 한국 시간 토요일과 일요일에 걸친 예정 일정을 연다. `처음 가는 낮 레이브`에서 입문 안내를 볼 수 있다. 2026년 12월 3일 확인 기준 예정 일정은 서울 3건과 경기 1건이다. 경기 일정은 킨텍스의 낮 DJ 스테이지다. 접수 기간이 지난 일정은 마감으로 표시한다. 잔여석과 행사마다 다른 참여 조건은 공식 공고에서 확인한다.
 

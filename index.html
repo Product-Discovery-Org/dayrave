@@ -5,33 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#121311">
   <meta name="description" content="모닝·커피·러닝 레이브부터 낮 DJ와 카페 DJ까지, 주말에 갈 행사와 공식 신청 정보를 찾아보세요.">
-  <title>DAYRAVE — 낮 레이브와 DJ 행사 일정</title>
+  <title>모닝·커피·러닝 레이브와 낮 DJ 일정 | DAYRAVE</title>
+  <link rel="canonical" href="https://dayrave.click/">
   <link rel="stylesheet" href="styles.css">
+  <script defer src="analytics.js"></script>
   <script defer src="events.js"></script>
   <script defer src="app.js"></script>
-  <script>
-    window.va = window.va || function () {
-      (window.vaq = window.vaq || []).push(arguments);
-    };
-  </script>
   <script defer src="/_vercel/insights/script.js"></script>
-  <script>
-    if (location.hostname === "dayrave.click") {
-      const measurementId = "G-EZY20E1685";
-      window.dataLayer = window.dataLayer || [];
-      window.gtag = function () { window.dataLayer.push(arguments); };
-      window.gtag("js", new Date());
-      window.gtag("config", measurementId, {
-        allow_google_signals: false,
-        allow_ad_personalization_signals: false,
-      });
-
-      const googleTag = document.createElement("script");
-      googleTag.async = true;
-      googleTag.src = `https://www.googletagmanager.com/gtag/js?id=${measurementId}`;
-      document.head.append(googleTag);
-    }
-  </script>
 </head>
 <body>
   <a class="skip-link" href="#events">행사 목록으로 건너뛰기</a>
@@ -100,7 +80,7 @@
         </div>
       </div>
       <p class="sr-only" id="results-count" role="status"></p>
-      <ul class="event-list" id="event-list"></ul>
+      <ul class="event-list" id="event-list"><!-- catalog-links --></ul>
       <div class="empty-state" id="empty-state" hidden>
         <h3 id="empty-title"></h3>
         <p id="empty-description"></p>
@@ -108,9 +88,7 @@
       </div>
       <p class="directory-note directory-footnote" data-view-note="upcoming">접수 상태와 변경 사항은 주최자 공고에서 확인해 주세요.</p>
       <noscript lang="ko">
-        <p class="directory-note">행사 목록을 열려면 자바스크립트를 켜 주세요.
-          <a href="https://events.tinder.com/ko/events/seoul/seoul/">Tinder Events 서울 페이지</a>
-        </p>
+        <p class="directory-note">필터와 저장함은 자바스크립트를 켜면 사용할 수 있어요.</p>
       </noscript>
     </section>
     <article class="first-rave" id="first-rave" aria-labelledby="first-rave-title" tabindex="-1">
@@ -122,6 +100,7 @@
         <div><dt>춤을 꼭 춰야 하나요?</dt><dd>공고에서 DJ 셋, 감상 좌석, 댄스 플로어 같은 프로그램 안내를 확인하세요. 음악을 듣는 자리와 춤추는 파티는 분위기가 달라요.</dd></div>
         <div><dt>신청 전에 뭘 볼까요?</dt><dd>행사 상세에서 참가비, 예약 방식, 연령 제한과 주류 안내를 확인하세요. 잔여석, 준비물, 신분증 필요 여부는 공식 공고에서 확인해 주세요.</dd></div>
       </dl>
+      <a class="text-link guide-link" href="/guides/first-rave/">낮 레이브 입문 가이드 읽기</a>
     </article>
   </main>
 
@@ -147,7 +126,7 @@
       </div>
       <div class="event-card-content">
         <p class="event-area"></p>
-        <h3><button class="event-title" type="button" aria-haspopup="dialog"></button></h3>
+        <h3><a class="event-title" aria-haspopup="dialog"></a></h3>
         <p class="event-when"></p>
         <ul class="event-tags" aria-label="행사 유형"></ul>
         <div class="event-card-footer">
@@ -191,6 +170,7 @@
           <span class="favorite-heart" aria-hidden="true"></span><span class="favorite-label">행사 저장</span>
         </button>
       </div>
+      <a class="text-link detail-permalink" id="detail-permalink">행사 공유 페이지</a>
     </div>
   </dialog>
 

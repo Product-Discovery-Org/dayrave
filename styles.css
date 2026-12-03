@@ -310,6 +310,18 @@ ul { list-style: none; padding: 0; }
 .first-rave-answers > div { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
 .first-rave dt { font-weight: 800; }
 .first-rave dd { margin: 6px 0 0; font-size: 14px; }
+.guide-link, .detail-permalink { display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; font-size: 14px; }
+.static-event a { display: grid; gap: 5px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+.static-event a:hover { border-color: var(--muted); }
+.static-event time { color: var(--muted); font-size: 14px; }
+.info-page { max-width: 790px; padding-block: clamp(30px, 6vw, 66px); word-break: keep-all; overflow-wrap: anywhere; }
+.info-page .detail-area { margin-block: 16px 8px; }
+.info-page .detail-description { margin-block: 12px 22px; }
+.info-page h2 { margin-block: 28px 8px; font-size: 22px; }
+.info-page p, .info-page li { line-height: 1.65; }
+.info-page ol { margin: 0; padding-inline-start: 22px; }
+.info-page li + li { margin-top: 6px; }
+.info-page .primary-button { margin-block: 12px; }
 
 .site-footer { border-top: 1px solid var(--line); }
 .footer-inner { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding-block: 22px; }

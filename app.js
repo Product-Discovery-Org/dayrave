@@ -62,6 +62,7 @@ const ui = {
   detailStatus: document.querySelector("#detail-status"),
   detailNote: document.querySelector("#detail-note"),
   detailSource: document.querySelector("#detail-source"),
+  detailPermalink: document.querySelector("#detail-permalink"),
   sourceCredit: document.querySelector("#detail-source-credit"),
   detailSave: document.querySelector("#detail-save"),
   toast: document.querySelector("#toast"),
@@ -129,6 +130,10 @@ function priceText(event) {
 
 function areaText(event) {
   return [event.region, event.district].filter(Boolean).join(" · ");
+}
+
+function eventPath(event) {
+  return `/events/${event.id}/`;
 }
 
 function fillTags(element, event) {
@@ -238,7 +243,9 @@ function eventCard(event, now) {
   card.querySelector(".ticket-day").textContent = event.startsAt.slice(8, 10);
   card.querySelector(".ticket-weekday").textContent = weekdayFormat.format(asDate(event.startsAt)).toUpperCase();
   card.querySelector(".event-area").textContent = areaText(event);
-  card.querySelector(".event-title").textContent = event.title;
+  const title = card.querySelector(".event-title");
+  title.textContent = event.title;
+  title.href = eventPath(event);
   card.querySelector(".event-when").textContent = dateText(event);
   card.querySelector(".event-price").textContent = priceText(event);
   const status = statusFor(event, now);
@@ -403,6 +410,7 @@ function showDetails(event) {
   ui.detailNote.hidden = !event.note;
   ui.sourceCredit.textContent = `출처 · ${event.sourceName} · ${event.sourceKind}`;
   ui.detailSource.href = event.sourceUrl;
+  ui.detailPermalink.href = eventPath(event);
   ui.detailSource.firstElementChild.textContent = status === "announced" ? "공식 신청 정보 보기" : "원문 보기";
   updateFavorite(ui.detailSave, event);
   ui.dialog.showModal();
@@ -578,7 +586,11 @@ ui.list.addEventListener("click", event => {
   if (!card) return;
   const selected = byId.get(card.dataset.eventId);
   if (event.target.closest(".favorite-button")) toggleFavorite(selected, true);
-  else showDetails(selected);
+  else {
+    if (event.target.closest(".event-title") && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return;
+    event.preventDefault();
+    showDetails(selected);
+  }
 });
 ui.detailSave.addEventListener("click", () => toggleFavorite(byId.get(openEventId), false));
 ui.detailMap.addEventListener("click", () => trackEventAction("event_map_click", openEventId));
