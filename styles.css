@@ -300,13 +300,28 @@ ul { list-style: none; padding: 0; }
 .empty-state p { margin-block: 8px 15px; color: var(--muted); font-size: 14px; }
 
 .site-footer { border-top: 1px solid var(--line); }
-.footer-inner { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 75px; padding-block: 14px; }
+.footer-inner { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding-block: 22px; }
+.footer-brand { display: grid; gap: 8px; }
 .footer-inner .wordmark { font-size: 19px; }
 .footer-inner .record-mark { width: 19px; height: 19px; }
-.footer-contact { display: flex; flex-wrap: wrap; gap: 3px 9px; align-items: baseline; color: var(--muted); font-size: 13px; }
-.footer-social { display: inline-flex; gap: 9px; }
-.footer-contact a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
-.footer-contact a:hover { color: var(--lime); }
+.footer-contact { color: var(--muted); font-size: 13px; line-height: 1.5; }
+.footer-contact a { margin-inline-start: 4px; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.footer-social { display: flex; flex-wrap: wrap; gap: 8px; }
+.footer-social a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding-inline: 13px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+}
+.footer-social a span { color: var(--muted); }
+.footer-contact a:hover, .footer-social a:hover { color: var(--lime); }
+.footer-social a:hover { border-color: var(--muted); }
 .site-dialog { width: min(100% - 32px, 545px); max-height: calc(100% - 32px); padding: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); color: var(--ink); }
 .site-dialog::backdrop { background: #080906cc; }
 .dialog-body { position: relative; padding: clamp(19px, 4vw, 31px); }
@@ -395,7 +410,7 @@ ul { list-style: none; padding: 0; }
   .search-box { width: auto; flex: 1; }
   .event-list { grid-template-columns: 1fr; }
   .event-title { font-size: 24px; }
-  .footer-inner { flex-wrap: wrap; gap: 9px 16px; }
+  .footer-inner { flex-direction: column; align-items: flex-start; gap: 14px; padding-block: 20px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .hero-image { transition: opacity .6s ease; }
