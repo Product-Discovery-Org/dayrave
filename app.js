@@ -7,7 +7,7 @@ const tags = {
   morning: "모닝 레이브", coffee: "커피 레이브", running: "러닝 레이브",
   "daytime-dj": "낮 DJ", "cafe-dj": "카페 DJ",
 };
-const views = { upcoming: "다가오는 행사", archive: "지난 행사", saved: "저장한 행사" };
+const views = { upcoming: "다가오는 행사", weekend: "이번 주말 행사", archive: "지난 행사", saved: "저장한 행사" };
 const hashes = { upcoming: "#events", weekend: "#weekend", archive: "#archive", saved: "#saved" };
 const states = {
   announced: "모집 중",
@@ -37,8 +37,8 @@ const ui = {
   region: document.querySelector("#region"),
   search: document.querySelector("#search"),
   links: document.querySelectorAll("[data-view]"),
+  viewTabs: document.querySelectorAll(".view-tabs [data-view]"),
   viewNotes: document.querySelectorAll("[data-view-note]"),
-  weekendNote: document.querySelector("#weekend-note"),
   weekendDates: document.querySelector("#weekend-dates"),
   controls: document.querySelectorAll("[data-category]"),
   empty: document.querySelector("#empty-state"),
@@ -73,7 +73,6 @@ let saved = readSaved();
 let counts = {};
 let syncing = false;
 let currentView = "upcoming";
-let weekendOnly = false;
 let category = "all";
 let openEventId;
 let pointerStartedOnBackdrop = false;
@@ -259,21 +258,15 @@ function eventCard(event, now) {
 }
 
 function setEmpty(hasFilters) {
-  if (weekendOnly && !hasFilters) {
-    ui.emptyTitle.textContent = "이번 주말에 확인된 행사가 없어요";
-    ui.emptyDescription.textContent = "다른 날짜의 일정도 살펴보세요.";
-    ui.emptyDescription.hidden = false;
-    ui.emptyAction.textContent = "다가오는 행사 보기";
-    ui.emptyAction.dataset.target = "upcoming";
-    return;
-  }
   ui.emptyTitle.textContent = hasFilters ? "조건에 맞는 행사가 없어요" : {
     upcoming: "확인된 다음 일정이 없어요",
+    weekend: "이번 주말에 확인된 행사가 없어요",
     archive: "지난 행사 기록이 없어요",
     saved: "아직 저장한 행사가 없어요",
   }[currentView];
   ui.emptyDescription.textContent = hasFilters ? "지역, 유형 또는 검색어를 바꿔보세요." : {
     upcoming: "지난 행사에서 어떤 파티가 열렸는지 살펴볼 수 있어요.",
+    weekend: "다른 날짜의 일정도 살펴보세요.",
     archive: "",
     saved: "관심 있는 행사에 하트를 눌러 모아보세요.",
   }[currentView];
@@ -287,18 +280,21 @@ function render({ animate = false } = {}) {
   const region = ui.region.value;
   const query = ui.search.value.trim().toLocaleLowerCase("ko-KR");
   const hasFilters = category !== "all" || region !== "all" || Boolean(query);
-  const saturday = weekendOnly ? weekendStart(now) : null;
-  ui.weekendNote.hidden = !weekendOnly;
-  if (weekendOnly) {
+  const saturday = weekendStart(now);
+  const monday = saturday + 2 * dayMs;
+  const upcoming = [];
+  const archive = [];
+  for (const event of events) {
+    (hasEnded(event, now) ? archive : upcoming).push(event);
+  }
+  const weekend = upcoming.filter(event => event.registration !== "cancelled"
+    && !hasEnded(event, saturday) && asDate(event.startsAt).getTime() < monday);
+  const eventsByView = { upcoming, weekend, archive, saved: events.filter(event => saved.has(event.id)) };
+  if (currentView === "weekend") {
     const sunday = saturday + dayMs;
     ui.weekendDates.textContent = `이번 주말 · ${shortDateFormat.format(saturday)}~${shortDateFormat.format(sunday)}`;
   }
-  const result = events.filter(event => {
-    if (currentView === "saved" && !saved.has(event.id)) return false;
-    if (currentView === "archive" && !hasEnded(event, now)) return false;
-    if (currentView === "upcoming" && hasEnded(event, now)) return false;
-    if (weekendOnly && (event.registration === "cancelled" || hasEnded(event, saturday)
-        || asDate(event.startsAt).getTime() >= saturday + 2 * dayMs)) return false;
+  const result = eventsByView[currentView].filter(event => {
     if (category !== "all" && !event.tags.includes(category)) return false;
     if (region !== "all" && event.region !== region) return false;
     const searchable = [event.title, event.organizer, event.venue, event.address, event.region, event.district, ...event.tags.map(tag => tags[tag])];
@@ -306,7 +302,7 @@ function render({ animate = false } = {}) {
   });
   const order = currentView === "archive" ? -1 : 1;
   result.sort((a, b) => {
-    if (currentView === "upcoming") {
+    if (currentView === "upcoming" || currentView === "weekend") {
       const closedOrder = Number(statusFor(a, now) === "closed") - Number(statusFor(b, now) === "closed");
       if (closedOrder) return closedOrder;
     }
@@ -315,21 +311,17 @@ function render({ animate = false } = {}) {
   ui.list.classList.toggle("is-updating", animate);
   ui.list.replaceChildren(...result.map(event => eventCard(event, now)));
   const resultCount = `${amountFormat.format(result.length)}건`;
-  ui.count.textContent = `${weekendOnly ? "이번 주말 행사" : views[currentView]} ${resultCount}`;
+  ui.count.textContent = `${views[currentView]} ${resultCount}`;
   ui.empty.hidden = result.length > 0;
   if (!result.length) setEmpty(hasFilters);
-  const upcomingTotal = events.filter(event => !hasEnded(event, now)).length;
-  const totals = { upcoming: upcomingTotal, archive: events.length - upcomingTotal, saved: saved.size };
-  for (const link of ui.links) {
-    const badge = link.querySelector(".view-count");
-    if (!badge) continue;
+  for (const link of ui.viewTabs) {
     const view = link.dataset.view;
     const active = view === currentView;
-    badge.textContent = active ? resultCount : `${amountFormat.format(totals[view])}건`;
+    link.querySelector(".view-count").textContent = active ? resultCount : `${amountFormat.format(eventsByView[view].length)}건`;
     if (active) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
-  for (const note of ui.viewNotes) note.hidden = note.dataset.viewNote !== currentView;
+  for (const note of ui.viewNotes) note.hidden = !note.dataset.viewNote.split(" ").includes(currentView);
   for (const control of ui.controls) control.setAttribute("aria-pressed", String(control.dataset.category === category));
 }
 
@@ -435,11 +427,9 @@ function isEventBackdrop(event) {
 
 function changeView(scroll) {
   const matched = Object.keys(hashes).find(view => hashes[view] === location.hash);
-  const nextWeekend = matched === "weekend";
-  const nextView = nextWeekend ? "upcoming" : matched || "upcoming";
-  if (currentView !== nextView || weekendOnly !== nextWeekend) resetFilters();
+  const nextView = matched || "upcoming";
+  if (currentView !== nextView) resetFilters();
   currentView = nextView;
-  weekendOnly = nextWeekend;
   render({ animate: true });
   if (scroll && matched) {
     ui.directory.scrollIntoView();

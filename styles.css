@@ -127,7 +127,6 @@ ul { list-style: none; padding: 0; }
 .directory { padding-block: 22px 68px; min-height: 390px; scroll-margin-top: 16px; }
 .directory-heading { margin-bottom: 20px; }
 .section-title { margin-bottom: 10px; font-size: clamp(30px, 3.5vw, 44px); font-weight: 850; letter-spacing: -.065em; line-height: 1.15; word-break: keep-all; }
-.weekend-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
 .weekend-note strong { color: var(--ink); }
 .view-tabs {
   display: flex;
@@ -160,7 +159,6 @@ ul { list-style: none; padding: 0; }
 .view-tabs a[aria-current="page"] .view-count { color: var(--lime); }
 .directory-note { margin-top: 12px; color: var(--muted); font-size: 14px; line-height: 1.55; word-break: keep-all; }
 .directory-footnote { margin-top: 16px; font-size: 13px; }
-.directory-note a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .filter-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 22px; margin-bottom: 20px; }
 .tag-filters, .search-filters { display: flex; align-items: center; gap: 8px; }
 .tag-filters { flex-wrap: wrap; }
@@ -443,6 +441,9 @@ ul { list-style: none; padding: 0; }
   .event-title { font-size: 24px; }
   .first-rave-answers { grid-template-columns: minmax(0, 1fr); }
   .footer-inner { flex-direction: column; align-items: flex-start; gap: 14px; padding-block: 20px; }
+}
+@media (max-width: 500px) {
+  .view-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .hero-image { transition: opacity .6s ease; }
