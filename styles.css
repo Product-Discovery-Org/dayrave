@@ -304,6 +304,7 @@ ul { list-style: none; padding: 0; }
 .footer-inner .wordmark { font-size: 19px; }
 .footer-inner .record-mark { width: 19px; height: 19px; }
 .footer-contact { display: flex; flex-wrap: wrap; gap: 3px 9px; align-items: baseline; color: var(--muted); font-size: 13px; }
+.footer-social { display: inline-flex; gap: 9px; }
 .footer-contact a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .footer-contact a:hover { color: var(--lime); }
 .site-dialog { width: min(100% - 32px, 545px); max-height: calc(100% - 32px); padding: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); color: var(--ink); }
