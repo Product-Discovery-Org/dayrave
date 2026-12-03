@@ -10,7 +10,7 @@ const tags = {
 const views = { upcoming: "다가오는 행사", archive: "지난 행사", saved: "저장한 행사" };
 const hashes = { upcoming: "#events", weekend: "#weekend", archive: "#archive", saved: "#saved" };
 const states = {
-  announced: "모집 공고",
+  announced: "모집 중",
   closed: "신청 마감",
   unknown: "접수 확인 필요",
   cancelled: "취소",
@@ -122,7 +122,7 @@ function dateText(event) {
 }
 
 function priceText(event) {
-  if (event.priceKrw === null) return "비용은 원문 참고";
+  if (event.priceKrw === null) return "공식 공고에서 확인";
   if (event.priceKrw === 0) return "무료";
   return `${amountFormat.format(event.priceKrw)}원`;
 }
