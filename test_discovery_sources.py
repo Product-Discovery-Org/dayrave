@@ -54,9 +54,14 @@ class DiscoverySourcesTest(unittest.TestCase):
         self.assertEqual(initial["discovery_leads"][0]["title"], "Morning Garden Rave Ticket")
         self.assertEqual(initial["candidates"], [])
 
+        gap = collect(**options, now=NOW + timedelta(hours=1), discovery_state=initial["discovery_state"],
+                      fetch_public=lambda *_: ignored.encode())
+        self.assertEqual(gap["discovery_leads"], [])
+        self.assertEqual(gap["fetched"][0]["matched_rows"], 0)
+
         links += f'<a href="{second}">Coffee Rave</a>'
         review_time = NOW + timedelta(hours=73)
-        replay = collect(**options, now=review_time, discovery_state=initial["discovery_state"],
+        replay = collect(**options, now=review_time, discovery_state=gap["discovery_state"],
                          fetch_public=lambda *_: (links + ignored).encode())
         self.assertEqual([lead["sourceUrl"] for lead in replay["discovery_leads"]], [second])
         self.assertEqual(replay["discovery_state"]["organizer"][first], NOW.isoformat())

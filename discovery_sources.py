@@ -72,7 +72,8 @@ def organizer_ticket_notices(source, previous, download, is_rave, now, lookback_
     page.feed(download(source["url"], "text/html").decode("utf-8"))
     if not page.links:
         raise ValueError("public organizer links are missing")
-    notices, current = [], {}
+    notices, current = [], set()
+    first_seen_by_url = dict(previous)
     for href, title in page.links:
         address = urlsplit(href)
         if (address.scheme != "https" or address.netloc != source["ticketHost"]
@@ -81,12 +82,12 @@ def organizer_ticket_notices(source, previous, download, is_rave, now, lookback_
         url = f"https://{address.netloc}{address.path}"
         if url in current:
             continue
-        first_seen = previous.get(url, now.isoformat())
-        current[url] = first_seen
+        current.add(url)
+        first_seen = first_seen_by_url.setdefault(url, now.isoformat())
         if now - timedelta(hours=lookback_hours) <= datetime.fromisoformat(first_seen) <= now:
             notices.append({"source": source["id"], "action": "review_source_post",
                             "title": title[:160], "sourceUrl": url, "firstSeenAt": first_seen})
-    return notices, current, len(page.links)
+    return notices, first_seen_by_url, len(page.links), len(current)
 
 
 class MeetupDetail(HTMLParser):

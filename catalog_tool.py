@@ -341,12 +341,12 @@ def collect(policy, catalog, now, observations=None, fetch=load_feed, fetch_cale
                                 "recent_posts": len(notices), "publicPage": source["publicPage"]})
                 continue
             elif source["mode"] == "public-organizer-ticket-links":
-                notices, state, row_count = organizer_ticket_notices(
+                notices, state, row_count, matched_rows = organizer_ticket_notices(
                     source, discovery_state.get(source_id, {}), fetch_public, DAYTIME_RAVE.search,
                     now.astimezone(KST), notice_lookback_hours)
                 discovery_state[source_id] = state
                 discovery_leads.extend(notices)
-                fetched.append({"source": source_id, "scanned_rows": row_count, "matched_rows": len(state),
+                fetched.append({"source": source_id, "scanned_rows": row_count, "matched_rows": matched_rows,
                                 "recent_posts": len(notices), "publicPage": source["url"]})
                 continue
             elif source["mode"] == "public-weekly-list":
