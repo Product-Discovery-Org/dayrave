@@ -323,13 +323,28 @@ ul { list-style: none; padding: 0; }
 .event-page-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
 .event-page-nav .text-link { display: inline-flex; align-items: center; min-height: 44px; }
 .admin-page { max-width: 990px; }
-.admin-date-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-block: 18px; }
+.admin-trend, .admin-day { min-width: 0; padding: clamp(14px, 3vw, 24px); border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+.admin-trend { margin-block: 20px 28px; }
+.admin-trend h2 { margin-top: 0; }
+.admin-meta { color: var(--muted); font-size: 13px; }
+.admin-trend-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 10px 14px; margin-block: 14px 10px; }
+.admin-trend-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.admin-trend-day { display: grid; grid-template-rows: 18px 96px 20px; justify-items: center; align-items: center; min-width: 0; padding: 5px 0; border: 1px solid transparent; border-radius: 7px; font-variant-numeric: tabular-nums; }
+.admin-trend-day:hover, .admin-trend-day[aria-current] { border-color: var(--line); background: var(--raised); }
+.admin-trend-day[aria-current] .admin-trend-date { color: var(--lime); font-weight: 750; }
+.admin-trend-day svg { width: min(70%, 22px); height: 96px; border-bottom: 1px solid var(--line); fill: var(--lime); }
+.admin-trend-day.is-provisional svg { fill: var(--warm); }
+.admin-trend-count { font-size: 12px; font-weight: 750; line-height: 1; }
+.admin-trend-date { color: var(--muted); font-size: 11px; line-height: 1; }
+.admin-trend-key { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--muted); font-size: 12px; }
+.admin-trend-key span:nth-child(-n+2)::before { display: inline-block; width: 8px; height: 8px; margin-inline-end: 4px; border-radius: 2px; background: var(--lime); content: ""; }
+.admin-trend-key span:nth-child(2)::before { background: var(--warm); }
+.admin-details { scroll-margin-top: 18px; }
+.admin-date-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-block: 12px 16px; }
 .admin-date-form input { min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); }
-.admin-days { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr)); gap: 16px; }
-.admin-day { min-width: 0; padding: clamp(14px, 3vw, 24px); border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
-.admin-day h2 { margin-top: 0; }
+.admin-day .admin-meta { margin-bottom: 5px; }
 .admin-day h3 { margin-top: 22px; margin-bottom: 5px; font-size: 15px; }
-.admin-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.admin-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 108px), 1fr)); gap: 12px; }
 .admin-metrics div { min-width: 0; border-top: 1px solid var(--line); padding-top: 9px; }
 .admin-metrics dt, .admin-sources { color: var(--muted); font-size: 14px; }
 .admin-metrics dd { margin: 4px 0 0; font-size: 19px; font-weight: 750; font-variant-numeric: tabular-nums; }
