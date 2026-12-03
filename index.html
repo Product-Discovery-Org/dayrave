@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#121311">
-  <meta name="description" content="국내 모닝·커피·러닝 레이브의 일정과 공식 신청 정보를 찾아보세요.">
-  <title>DAYRAVE — 국내 낮 레이브 일정</title>
+  <meta name="description" content="모닝·커피·러닝 레이브부터 낮 DJ와 카페 DJ까지, 주말에 갈 행사와 공식 신청 정보를 찾아보세요.">
+  <title>DAYRAVE — 낮 레이브와 DJ 행사 일정</title>
   <link rel="stylesheet" href="styles.css">
   <script defer src="events.js"></script>
   <script defer src="app.js"></script>
@@ -48,8 +48,11 @@
     <section class="hero" aria-labelledby="hero-title">
       <div class="hero-copy">
         <h1 class="hero-title" id="hero-title"><span>낮</span>에 모여,<br> <span>비트</span>에 맞춰.</h1>
-        <p class="hero-description">레이브 일정부터 신청 링크까지, 한곳에서.</p>
-        <a class="primary-button" href="#events" data-view="upcoming">다가오는 행사 보기</a>
+        <p class="hero-description">주말 낮, 커피와 DJ 셋을 즐길 곳을 찾아보세요.</p>
+        <div class="hero-actions">
+          <a class="primary-button" href="#weekend" data-view="weekend">이번 주말 행사 보기</a>
+          <a class="text-link" href="#first-rave">처음 가는 낮 레이브</a>
+        </div>
       </div>
       <div class="hero-art" id="hero-carousel" role="group" aria-label="레이브 사진">
         <img class="hero-image is-active" src="assets/daytime-rave.webp" alt="햇살이 들어오는 카페에서 DJ 음악에 맞춰 춤추는 사람들" fetchpriority="high" width="1536" height="1024">
@@ -65,7 +68,7 @@
     </section>
 
     <section class="directory" id="events" aria-labelledby="directory-title">
-      <div class="directory-heading">
+      <div class="directory-heading" id="weekend">
         <h2 id="directory-title" tabindex="-1">행사 일정</h2>
         <nav class="view-tabs" aria-label="행사 목록 선택">
           <a href="#events" data-view="upcoming">다가오는 행사 <span class="view-count"></span></a>
@@ -73,6 +76,10 @@
           <a href="#saved" data-view="saved">저장한 행사 <span class="view-count"></span></a>
         </nav>
         <p class="directory-note" data-view-note="saved" hidden>저장한 행사는 이 브라우저에서 볼 수 있어요.</p>
+        <p class="directory-note weekend-note" id="weekend-note" hidden>
+          <strong id="weekend-dates"></strong>
+          <a class="text-link" href="#events" data-view="upcoming">모든 예정 행사</a>
+        </p>
       </div>
       <div class="filter-bar">
         <div class="tag-filters" aria-label="행사 유형">
@@ -80,6 +87,8 @@
           <button type="button" data-category="morning" aria-pressed="false">모닝 레이브</button>
           <button type="button" data-category="coffee" aria-pressed="false">커피 레이브</button>
           <button type="button" data-category="running" aria-pressed="false">러닝 레이브</button>
+          <button type="button" data-category="daytime-dj" aria-pressed="false">낮 DJ</button>
+          <button type="button" data-category="cafe-dj" aria-pressed="false">카페 DJ</button>
         </div>
         <div class="search-filters">
           <label class="select-box">
@@ -107,6 +116,16 @@
         </p>
       </noscript>
     </section>
+    <article class="first-rave" id="first-rave" aria-labelledby="first-rave-title" tabindex="-1">
+      <h2 id="first-rave-title">처음 가는 낮 레이브</h2>
+      <p>카페에서 커피를 마시며 DJ 셋을 듣는 자리부터, 아침에 모여 춤추거나 러닝 후 음악을 듣는 자리까지 있어요. 공고에 나온 프로그램을 보고 원하는 분위기를 골라보세요.</p>
+      <dl class="first-rave-answers">
+        <div><dt>무엇을 입을까요?</dt><dd>드레스 코드가 있으면 안내를 따르세요. 춤이나 러닝이 있다면 편하게 움직일 옷과 신발이 좋아요.</dd></div>
+        <div><dt>혼자 가도 될까요?</dt><dd>1인 신청이 가능한 회차를 골라보세요. 모르는 사람과 어울리는 게 부담스러우면 감상 위주의 카페 DJ부터 시작해도 좋아요.</dd></div>
+        <div><dt>춤을 꼭 춰야 하나요?</dt><dd>공고에서 DJ 셋, 감상 좌석, 댄스 플로어 같은 프로그램 안내를 확인하세요. 음악을 듣는 자리와 춤추는 파티는 분위기가 달라요.</dd></div>
+        <div><dt>신청 전에 뭘 볼까요?</dt><dd>행사 상세에서 참가비, 예약 방식, 연령 제한과 주류 안내를 확인하세요. 잔여석, 준비물, 신분증 필요 여부는 공식 공고에서 확인해 주세요.</dd></div>
+      </dl>
+    </article>
   </main>
 
   <footer class="site-footer">
@@ -162,6 +181,8 @@
         </div>
         <div><dt>참가비</dt><dd id="detail-price"></dd></div>
         <div><dt>참가 조건</dt><dd id="detail-rules"></dd></div>
+        <div><dt>연령 제한</dt><dd id="detail-age"></dd></div>
+        <div><dt>주류 안내</dt><dd id="detail-alcohol"></dd></div>
         <div><dt>접수 상태</dt><dd id="detail-status"></dd></div>
       </dl>
       <p class="detail-description" id="detail-description"></p>
@@ -180,7 +201,7 @@
     <div class="dialog-body">
       <form method="dialog" class="close-form"><button class="close-button" aria-label="제보 닫기">×</button></form>
       <h2 id="report-title">행사 제보</h2>
-      <p class="detail-description">목록에서 못 찾은 레이브가 있나요? 공개 공고를 보내주시면 원문을 확인할게요.</p>
+      <p class="detail-description">목록에서 못 찾은 낮 음악 행사가 있나요? 공개 공고를 보내주시면 원문을 확인할게요.</p>
       <form class="report-form" id="report-form">
         <label for="report-url">공식 공고 링크</label>
         <input id="report-url" name="url" type="url" placeholder="https://" maxlength="2048" required autofocus>

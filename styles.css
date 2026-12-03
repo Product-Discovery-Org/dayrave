@@ -63,6 +63,10 @@ ul { list-style: none; padding: 0; }
 .hero-title { font-size: clamp(51px, 6.35vw, 91px); font-weight: 900; line-height: .99; letter-spacing: -.095em; }
 .hero-title span { color: var(--lime); }
 .hero-description { margin-block: 20px 24px; font-size: 17px; line-height: 1.62; color: var(--muted); letter-spacing: -.03em; word-break: keep-all; }
+.hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.text-link { color: var(--muted); text-decoration: underline; text-underline-offset: 4px; }
+.text-link:hover { color: var(--lime); }
+.hero-actions .text-link { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 700; }
 .primary-button, .secondary-button {
   display: inline-flex;
   align-items: center;
@@ -125,6 +129,8 @@ ul { list-style: none; padding: 0; }
 .directory { padding-block: 22px 68px; min-height: 390px; scroll-margin-top: 16px; }
 .directory-heading { margin-bottom: 20px; }
 .directory-heading h2 { margin-bottom: 10px; font-size: clamp(30px, 3.5vw, 44px); font-weight: 850; letter-spacing: -.065em; line-height: 1.15; }
+.weekend-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+.weekend-note strong { color: var(--ink); }
 .view-tabs {
   display: flex;
   gap: 24px;
@@ -298,6 +304,15 @@ ul { list-style: none; padding: 0; }
 .empty-state { border: 1px dashed var(--line); border-radius: var(--radius); text-align: center; padding: 32px 12px; }
 .empty-state h3 { font-size: 20px; font-weight: 800; }
 .empty-state p { margin-block: 8px 15px; color: var(--muted); font-size: 14px; }
+
+.first-rave { border-top: 1px solid var(--line); padding-block: 30px 52px; scroll-margin-top: 16px; }
+.first-rave h2 { margin-bottom: 12px; font-size: clamp(26px, 3.1vw, 38px); line-height: 1.15; letter-spacing: -.055em; }
+.first-rave p, .first-rave dd { color: var(--muted); line-height: 1.65; word-break: keep-all; }
+.first-rave p { max-width: 66ch; }
+.first-rave-answers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 10px; margin: 20px 0 0; }
+.first-rave-answers > div { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
+.first-rave dt { font-weight: 800; }
+.first-rave dd { margin: 6px 0 0; font-size: 14px; }
 
 .site-footer { border-top: 1px solid var(--line); }
 .footer-inner { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding-block: 22px; }

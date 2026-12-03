@@ -66,3 +66,13 @@ class CalendarSourcesTest(unittest.TestCase):
         self.assertEqual(results["fetched"][0]["scanned_rows"], 1)
         self.assertEqual(results["calendar_matches"], [])
         self.assertEqual(results["candidates"], [])
+
+    def test_dj_sessions_with_explicit_daytime_or_cafe_titles_are_review_candidates(self):
+        for title in ("낮 DJ 스테이지", "카페 디제이 셋", "Daytime DJ Stage", "Café DJ Session", "Night DJ"):
+            with self.subTest(title=title):
+                payload = calendar("UID:fixture", f"SUMMARY:{title}", "DTSTART:20261205T050000Z",
+                                   "URL:https://example.org/dj")
+                results = self.collect(payload)
+                self.assertEqual(results["errors"], [])
+                self.assertEqual([row["title"] for row in results["candidates"]],
+                                 [] if title == "Night DJ" else [title])
