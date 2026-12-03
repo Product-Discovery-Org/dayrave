@@ -24,7 +24,7 @@ python3 -m http.server 8765 --bind 127.0.0.1
 
 ## 행사 수집과 검수
 
-[GitHub Actions](https://github.com/Product-Discovery-Org/dayrave/actions/workflows/collect-events.yml)가 한국 시간 00:17부터 3시간마다 실행된다. 새 행사 후보는 오늘부터 45일 안에 시작하는 일정, 뉴스레터 및 주최사 티켓 검수 링크는 최근 72시간 범위를 사용한다. 시간 범위는 저장소 Actions 변수 `DAYRAVE_LOOKAHEAD_DAYS`와 `DAYRAVE_NOTICE_LOOKBACK_HOURS`로 조정한다. `Run workflow`로 즉시 실행할 수도 있다.
+[GitHub Actions](https://github.com/Product-Discovery-Org/dayrave/actions/workflows/collect-events.yml)는 한국 시간 00:17부터 3시간마다 실행하도록 UTC 기준으로 예약한다. 실제 자동 실행은 기본 브랜치 `main`에서 `schedule`로 시작한 이력으로 확인한다. 새 행사 후보는 오늘부터 45일 안에 시작하는 일정, 뉴스레터 및 주최사 티켓 검수 링크는 최근 72시간 범위를 사용한다. 시간 범위는 저장소 Actions 변수 `DAYRAVE_LOOKAHEAD_DAYS`와 `DAYRAVE_NOTICE_LOOKBACK_HOURS`로 조정한다. `Run workflow`로 즉시 실행할 수도 있다.
 
 | 수집 출처 | 범위 |
 | --- | --- |

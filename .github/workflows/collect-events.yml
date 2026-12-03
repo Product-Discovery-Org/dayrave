@@ -2,8 +2,8 @@ name: Collect DAYRAVE events
 
 on:
   schedule:
-    - cron: '17 */3 * * *'
-      timezone: Asia/Seoul
+    # UTC hours map to 00:17, 03:17, …, 21:17 in Korea.
+    - cron: '17 0,3,6,9,12,15,18,21 * * *'
   workflow_dispatch:
     inputs:
       observations:
