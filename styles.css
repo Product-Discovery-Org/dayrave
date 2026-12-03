@@ -310,7 +310,7 @@ ul { list-style: none; padding: 0; }
 .first-rave-answers > div { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
 .first-rave dt { font-weight: 800; }
 .first-rave dd { margin: 6px 0 0; font-size: 14px; }
-.guide-link, .detail-permalink { display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; font-size: 14px; }
+.guide-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; font-size: 14px; }
 .static-event a { display: grid; gap: 5px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
 .static-event a:hover { border-color: var(--muted); }
 .static-event time { color: var(--muted); font-size: 14px; }
@@ -322,6 +322,8 @@ ul { list-style: none; padding: 0; }
 .info-page ol { margin: 0; padding-inline-start: 22px; }
 .info-page li + li { margin-top: 6px; }
 .info-page .primary-button { margin-block: 12px; }
+.event-page-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
+.event-page-nav .text-link { display: inline-flex; align-items: center; min-height: 44px; }
 
 .site-footer { border-top: 1px solid var(--line); }
 .footer-inner { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding-block: 22px; }
@@ -370,18 +372,20 @@ ul { list-style: none; padding: 0; }
 .detail-facts dt { color: var(--muted); }
 .detail-facts dd { margin: 0; }
 .detail-map {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  width: fit-content;
-  min-height: 44px;
+  display: inline-block;
+  max-width: 100%;
+  min-height: 24px;
+  padding-block: 2px;
   color: var(--lime);
-  font-size: 13px;
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 3px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 .detail-map:hover { color: var(--ink); }
+.detail-venue { display: block; }
+.detail-map:not([hidden]) + .detail-venue { color: var(--muted); font-size: 13px; }
 .detail-note, .detail-source-credit { margin-block: 12px; color: var(--muted); font-size: 12px; line-height: 1.5; }
 .dialog-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .report-dialog { width: min(100% - 32px, 460px); }

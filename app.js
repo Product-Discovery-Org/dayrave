@@ -55,6 +55,7 @@ const ui = {
   deadline: document.querySelector("#detail-deadline"),
   detailVenue: document.querySelector("#detail-venue"),
   detailMap: document.querySelector("#detail-map"),
+  detailAddress: document.querySelector("#detail-address"),
   detailPrice: document.querySelector("#detail-price"),
   detailRules: document.querySelector("#detail-rules"),
   detailAge: document.querySelector("#detail-age"),
@@ -62,7 +63,6 @@ const ui = {
   detailStatus: document.querySelector("#detail-status"),
   detailNote: document.querySelector("#detail-note"),
   detailSource: document.querySelector("#detail-source"),
-  detailPermalink: document.querySelector("#detail-permalink"),
   sourceCredit: document.querySelector("#detail-source-credit"),
   detailSave: document.querySelector("#detail-save"),
   toast: document.querySelector("#toast"),
@@ -76,6 +76,7 @@ let currentView = "upcoming";
 let weekendOnly = false;
 let category = "all";
 let openEventId;
+let pointerStartedOnBackdrop = false;
 let toastTimer;
 
 function readSaved() {
@@ -393,11 +394,14 @@ function showDetails(event) {
     ui.deadline.textContent = dateFormat.format(deadline)
       + (event.deadline.length > 10 ? ` ${clockFormat.format(deadline)}` : "");
   }
-  ui.detailVenue.textContent = [event.venue, event.address].filter(Boolean).join(" · ");
-  const showMap = event.kakaoPlaceId && !["past", "held", "cancelled"].includes(status);
-  ui.detailMap.hidden = !showMap;
-  if (showMap) {
-    ui.detailMap.href = `https://map.kakao.com/link/map/${event.kakaoPlaceId}`;
+  const address = event.address?.trim();
+  const venue = event.venue?.trim();
+  ui.detailVenue.textContent = venue === address ? "" : venue || "";
+  ui.detailAddress.textContent = address || "";
+  ui.detailMap.hidden = !address;
+  if (address) {
+    const mapPath = event.kakaoPlaceId ? `map/${event.kakaoPlaceId}` : `search/${encodeURIComponent(address)}`;
+    ui.detailMap.href = `https://map.kakao.com/link/${mapPath}`;
   } else {
     ui.detailMap.removeAttribute("href");
   }
@@ -410,7 +414,6 @@ function showDetails(event) {
   ui.detailNote.hidden = !event.note;
   ui.sourceCredit.textContent = `출처 · ${event.sourceName} · ${event.sourceKind}`;
   ui.detailSource.href = event.sourceUrl;
-  ui.detailPermalink.href = eventPath(event);
   ui.detailSource.firstElementChild.textContent = status === "announced" ? "공식 신청 정보 보기" : "원문 보기";
   updateFavorite(ui.detailSave, event);
   ui.dialog.showModal();
@@ -422,6 +425,12 @@ function resetFilters() {
   ui.region.value = "all";
   ui.search.value = "";
   category = "all";
+}
+
+function isEventBackdrop(event) {
+  if (event.target !== ui.dialog) return false;
+  const { left, top, right, bottom } = ui.dialog.getBoundingClientRect();
+  return event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom;
 }
 
 function changeView(scroll) {
@@ -595,7 +604,15 @@ ui.list.addEventListener("click", event => {
 ui.detailSave.addEventListener("click", () => toggleFavorite(byId.get(openEventId), false));
 ui.detailMap.addEventListener("click", () => trackEventAction("event_map_click", openEventId));
 ui.detailSource.addEventListener("click", () => trackEventAction("official_link_click", openEventId));
+ui.dialog.addEventListener("pointerdown", event => {
+  pointerStartedOnBackdrop = isEventBackdrop(event);
+});
+ui.dialog.addEventListener("click", event => {
+  if (pointerStartedOnBackdrop && isEventBackdrop(event)) ui.dialog.close();
+  pointerStartedOnBackdrop = false;
+});
 ui.dialog.addEventListener("close", () => {
+  pointerStartedOnBackdrop = false;
   focusCard(openEventId, ".event-title");
   openEventId = undefined;
 });
