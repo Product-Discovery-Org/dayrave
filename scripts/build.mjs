@@ -83,12 +83,14 @@ function eventPage(event) {
     throw new Error(`Invalid event source: ${event.id}`);
   }
   const when = eventTime(event);
-  const place = [event.venue, event.address].filter(Boolean).join(" · ");
+  const address = event.address?.trim();
+  const venue = event.venue?.trim();
+  const mapPath = event.kakaoPlaceId ? `map/${event.kakaoPlaceId}` : `search/${encodeURIComponent(address)}`;
+  const mapLink = address ? `<a class="detail-map" href="https://map.kakao.com/link/${escapeHtml(mapPath)}" target="_blank" rel="noopener noreferrer">${escapeHtml(address)} <span aria-hidden="true">↗</span><span class="sr-only"> 카카오맵에서 보기 (새 탭)</span></a>` : "";
+  const venueLabel = venue && venue !== address ? `<span class="detail-venue">${escapeHtml(venue)}</span>` : "";
   const price = event.priceKrw === null ? "공식 공고에서 확인"
     : event.priceKrw === 0 ? "무료" : `${event.priceKrw.toLocaleString("ko-KR")}원`;
   const fields = [
-    ["일시", when],
-    ["장소", place],
     ["주최", event.organizer],
     ["참가비", price],
     ["참가 조건", event.rules],
@@ -107,6 +109,8 @@ function eventPage(event) {
     <h1 class="section-title">${escapeHtml(event.title)}</h1>
     <p class="detail-description">${escapeHtml(event.description)}</p>
     <dl class="detail-facts">
+      <div><dt>일시</dt><dd>${escapeHtml(when)}</dd></div>
+      <div><dt>장소</dt><dd>${mapLink}${venueLabel}</dd></div>
       ${fields.filter(([, value]) => value).map(([label, value]) =>
         `<div><dt>${label}</dt><dd>${escapeHtml(value)}</dd></div>`).join("\n      ")}
     </dl>
