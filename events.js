@@ -15,11 +15,13 @@ globalThis.DAYRAVE_CATALOG = {
       "deadline": "2026-12-02T13:00:00+09:00",
       "tags": [
         "morning",
-        "coffee"
+        "coffee",
+        "daytime-dj"
       ],
       "theme": "coffee",
       "priceKrw": 0,
-      "rules": "만 19세 이상 · 사전 신청 후 추첨",
+      "rules": "사전 신청 후 추첨",
+      "agePolicy": "만 19세 이상",
       "description": "성수의 음악 공간에서 DJ 셋과 라이브 기타를 듣고 커피를 곁들이는 주말 오전 파티.",
       "registration": "announced",
       "sourceName": "Tinder Events",
@@ -41,11 +43,13 @@ globalThis.DAYRAVE_CATALOG = {
       "endsAt": "2026-12-06T11:00:00+09:00",
       "tags": [
         "morning",
-        "running"
+        "running",
+        "daytime-dj"
       ],
       "theme": "running",
       "priceKrw": 20000,
       "rules": "사전 신청 · 선착순 20명",
+      "alcoholPolicy": "논알코올 맥주 제공 안내",
       "description": "성북천 5km 러닝 뒤 잔울림에서 DJ RIBO의 하우스·디스코 셋을 듣는 오전 모임.",
       "registration": "announced",
       "note": "신청 방법은 주최사 프로필 링크에 안내돼 있습니다. 현재 잔여석은 주최자 공고에서 확인하세요.",
@@ -68,11 +72,13 @@ globalThis.DAYRAVE_CATALOG = {
       "endsAt": "2026-12-13T12:00:00+09:00",
       "tags": [
         "morning",
-        "running"
+        "running",
+        "daytime-dj"
       ],
       "theme": "running",
       "priceKrw": null,
       "rules": "러닝·요가·바레 중 1개 선택 · 프로그램별 선착순 10명",
+      "agePolicy": "예매처는 미성년자 참여 제한으로 안내",
       "description": "홍대 정원주택에서 보내는 일요일 오전. 경의선 숲길 러닝은 09:20–10:20, 요가와 바레는 각각 09:30–10:20에 진행됩니다. DJ 릴레이는 09:00–12:00입니다.",
       "registration": "announced",
       "note": "참가 연령은 Tinder Events에서 18세 이상, 씬샵서울 공고와 ARTICKET에서 미성년자 참여 제한으로 안내합니다. 씬샵서울 공고는 30,000원(음료 1잔·간식 포함), ARTICKET은 20,000원부터로 표기합니다. 참가 가능 연령, 티켓별 구성과 잔여석은 신청 전 예매처에서 확인해 주세요.",
@@ -83,6 +89,30 @@ globalThis.DAYRAVE_CATALOG = {
         "https://events.tinder.com/ko/events/seoul/seoul/moring-garden-rave-41631545-54dc-4a4d-8e24-f5efdaf7834d/"
       ],
       "supportUrl": "https://www.instagram.com/sceneshop_seoul/p/DgKIhWCxgXt/",
+      "checkedAt": "2026-12-03"
+    },
+    {
+      "id": "beatempo-daytime-dj-2026-12-25",
+      "title": "BEATEMPO KOREA 낮 DJ 스테이지",
+      "organizer": "킨텍스 × F45 KOREA",
+      "region": "경기",
+      "district": "고양",
+      "venue": "킨텍스 제2전시장 7·8홀",
+      "address": "경기 고양시 일산서구 킨텍스로 217-60",
+      "startsAt": "2026-12-25",
+      "endsAt": "2026-12-27",
+      "timeKnown": false,
+      "tags": ["daytime-dj"],
+      "theme": "daytime",
+      "priceKrw": null,
+      "rules": "일반 관람권 또는 해당 프로그램 티켓 · 관람권 25일 10,000원, 26·27일 35,000원",
+      "description": "킨텍스에서 3일간 열리는 낮 DJ 스테이지. 운동 프로그램에 참가하지 않아도 관람할 수 있어요.",
+      "registration": "announced",
+      "note": "날짜별 라인업과 운영시간은 주최자 안내에서 확인해 주세요. 티켓 안내의 일반 관람권은 별도 야간 페스티벌 입장권과 구분됩니다.",
+      "sourceName": "BEATEMPO KOREA",
+      "sourceKind": "주최자 티켓 안내",
+      "sourceUrl": "https://www.beatempokorea.com/home/t1.php?s=11",
+      "supportUrl": "https://www.beatempokorea.com/home/f1.php?s=71",
       "checkedAt": "2026-12-03"
     },
     {
@@ -197,7 +227,9 @@ globalThis.DAYRAVE_CATALOG = {
       "endsAt": "2026-09-19T10:30:00+09:00",
       "tags": [
         "morning",
-        "coffee"
+        "coffee",
+        "daytime-dj",
+        "cafe-dj"
       ],
       "theme": "coffee",
       "priceKrw": 0,
@@ -248,7 +280,8 @@ globalThis.DAYRAVE_CATALOG = {
       "startsAt": "2026-05-02T14:00:00+09:00",
       "endsAt": "2026-05-02T18:00:00+09:00",
       "tags": [
-        "coffee"
+        "coffee",
+        "daytime-dj"
       ],
       "theme": "daytime",
       "priceKrw": null,

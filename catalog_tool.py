@@ -17,15 +17,17 @@ ROOT = Path(__file__).resolve().parent
 PREFIX = "globalThis.DAYRAVE_CATALOG = "
 KST = timezone(timedelta(hours=9))
 MAX_FEED_BYTES = 512_000
-TAGS = {"morning", "coffee", "running"}
+THEMES = {"morning", "coffee", "running", "daytime"}
+TAGS = {"morning", "coffee", "running", "daytime-dj", "cafe-dj"}
 STATES = {"announced", "closed", "unknown", "cancelled", "held"}
 REVIEW_FIELDS = ("startsAt", "endsAt", "deadline", "region", "venue", "organizer", "priceKrw", "registration")
 FESTIVAL_DATASET = "https://www.data.go.kr/data/15013104/standard.do"
 FESTIVAL_DOWNLOAD = "https://www.data.go.kr/download/"
 FESTIVAL_COLUMNS = ("FSTVL_NM", "FSTVL_START_DATE", "FSTVL_END_DATE", "FSTVL_CO", "OPAR", "AUSPC_INSTT_NM")
-DAYTIME_RAVE = re.compile(
+DAYTIME_EVENT = re.compile(
     r"(?:모닝(?:\s*가든)?|커피|러닝|데이\s*타임)[\s,·-]*레이브|런\s*(?:앤|[&+])\s*레이브|"
-    r"\b(?:morning(?:\s+garden)?|coffee|running|daytime)[\s,·-]+rave\b|\brun\s*(?:and|[&+])\s*rave\b",
+    r"\b(?:morning(?:\s+garden)?|coffee|running|daytime)[\s,·-]+rave\b|\brun\s*(?:and|[&+])\s*rave\b|"
+    r"(?:낮|데이\s*타임|카페)\s*(?:DJ\b|디제이)|\b(?:daytime|caf[eé])[\s-]+DJ\b",
     re.I,
 )
 LUMA_HOSTS = {"luma.com", "lu.ma"}
@@ -125,8 +127,11 @@ def audit(catalog, now):
         tags = event["tags"]
         if not isinstance(tags, list) or not tags or not set(tags) <= TAGS or len(tags) != len(set(tags)):
             raise ValueError(f"{event_id}: invalid tags")
-        if event["theme"] not in TAGS | {"daytime"} or event["registration"] not in STATES:
+        if event["theme"] not in THEMES or event["registration"] not in STATES:
             raise ValueError(f"{event_id}: invalid theme or registration")
+        for field in ("agePolicy", "alcoholPolicy"):
+            if field in event and (not isinstance(event[field], str) or not event[field].strip()):
+                raise ValueError(f"{event_id}: invalid {field}")
         price = event["priceKrw"]
         if price is not None and (type(price) is not int or price < 0):
             raise ValueError(f"{event_id}: invalid price")
@@ -203,7 +208,7 @@ def calendar_rows(calendar, source):
         title = str(component.get("SUMMARY", "")).strip()
         is_linked = linked and str(component.get("UID")) == linked["uid"]
         matched_uid = matched_uid or bool(is_linked)
-        if not is_linked and (linked or not DAYTIME_RAVE.search(title)):
+        if not is_linked and (linked or not DAYTIME_EVENT.search(title)):
             continue
         try:
             source_url = str(component.get("URL", ""))
@@ -244,7 +249,7 @@ def public_festival_rows(fetch, now):
     for row in rows:
         title = row.get("FSTVL_NM") or ""
         description = row.get("FSTVL_CO") or ""
-        if not title or not DAYTIME_RAVE.search(f"{title} {description}"):
+        if not title or not DAYTIME_EVENT.search(f"{title} {description}"):
             continue
         if row["FSTVL_END_DATE"] < now.astimezone(KST).date().isoformat():
             continue
@@ -364,7 +369,7 @@ def collect(policy, catalog, now, observations=None, fetch=load_feed, fetch_cale
             elif source["mode"] == "public-meetup-sitemap":
                 entries = sitemap_entries(source, fetch_public)
                 rows, state, page_errors, requested = meetup_rows(
-                    source, entries, discovery_state.get(source_id, {}), fetch_public, DAYTIME_RAVE.search)
+                    source, entries, discovery_state.get(source_id, {}), fetch_public, DAYTIME_EVENT)
                 discovery_state[source_id] = state
                 errors.extend(page_errors)
                 page_sources.add(source_id)
@@ -382,7 +387,7 @@ def collect(policy, catalog, now, observations=None, fetch=load_feed, fetch_cale
                 continue
             elif source["mode"] == "public-organizer-ticket-links":
                 notices, state, row_count, matched_rows = organizer_ticket_notices(
-                    source, discovery_state.get(source_id, {}), fetch_public, DAYTIME_RAVE.search,
+                    source, discovery_state.get(source_id, {}), fetch_public, DAYTIME_EVENT.search,
                     now.astimezone(KST), notice_lookback_hours)
                 discovery_state[source_id] = state
                 discovery_leads.extend(notices)
@@ -390,7 +395,7 @@ def collect(policy, catalog, now, observations=None, fetch=load_feed, fetch_cale
                                 "recent_posts": len(notices), "publicPage": source["url"]})
                 continue
             elif source["mode"] == "public-weekly-list":
-                rows, row_count = localbody_rows(source, fetch_public, DAYTIME_RAVE.search, KST)
+                rows, row_count = localbody_rows(source, fetch_public, DAYTIME_EVENT.search, KST)
                 page_sources.add(source_id)
             else:
                 raise ValueError("unknown source mode")

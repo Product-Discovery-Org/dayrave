@@ -3,11 +3,14 @@
 const catalog = globalThis.DAYRAVE_CATALOG;
 const events = catalog.events;
 const byId = new Map(events.map(event => [event.id, event]));
-const tags = { morning: "모닝 레이브", coffee: "커피 레이브", running: "러닝 레이브" };
+const tags = {
+  morning: "모닝 레이브", coffee: "커피 레이브", running: "러닝 레이브",
+  "daytime-dj": "낮 DJ", "cafe-dj": "카페 DJ",
+};
 const views = { upcoming: "다가오는 행사", archive: "지난 행사", saved: "저장한 행사" };
-const hashes = { upcoming: "#events", archive: "#archive", saved: "#saved" };
+const hashes = { upcoming: "#events", weekend: "#weekend", archive: "#archive", saved: "#saved" };
 const states = {
-  announced: "모집 공고",
+  announced: "모집 중",
   closed: "신청 마감",
   unknown: "접수 확인 필요",
   cancelled: "취소",
@@ -17,7 +20,9 @@ const states = {
 const regionOrder = ["서울", "경기", "인천", "부산", "대전", "대구", "광주", "전북", "제주"];
 const kst = "Asia/Seoul";
 const dayMs = 24 * 60 * 60 * 1000;
+const kstOffsetMs = 9 * 60 * 60 * 1000;
 const dateFormat = new Intl.DateTimeFormat("ko-KR", { timeZone: kst, month: "long", day: "numeric", weekday: "long" });
+const shortDateFormat = new Intl.DateTimeFormat("ko-KR", { timeZone: kst, month: "long", day: "numeric" });
 const clockFormat = new Intl.DateTimeFormat("en-GB", { timeZone: kst, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const weekdayFormat = new Intl.DateTimeFormat("en-GB", { timeZone: kst, weekday: "short" });
 const amountFormat = new Intl.NumberFormat("ko-KR");
@@ -33,6 +38,8 @@ const ui = {
   search: document.querySelector("#search"),
   links: document.querySelectorAll("[data-view]"),
   viewNotes: document.querySelectorAll("[data-view-note]"),
+  weekendNote: document.querySelector("#weekend-note"),
+  weekendDates: document.querySelector("#weekend-dates"),
   controls: document.querySelectorAll("[data-category]"),
   empty: document.querySelector("#empty-state"),
   emptyTitle: document.querySelector("#empty-title"),
@@ -50,6 +57,8 @@ const ui = {
   detailMap: document.querySelector("#detail-map"),
   detailPrice: document.querySelector("#detail-price"),
   detailRules: document.querySelector("#detail-rules"),
+  detailAge: document.querySelector("#detail-age"),
+  detailAlcohol: document.querySelector("#detail-alcohol"),
   detailStatus: document.querySelector("#detail-status"),
   detailNote: document.querySelector("#detail-note"),
   detailSource: document.querySelector("#detail-source"),
@@ -63,6 +72,7 @@ let saved = readSaved();
 let counts = {};
 let syncing = false;
 let currentView = "upcoming";
+let weekendOnly = false;
 let category = "all";
 let openEventId;
 let toastTimer;
@@ -78,6 +88,13 @@ function readSaved() {
 
 function asDate(value) {
   return new Date(value.length === 10 ? `${value}T00:00:00+09:00` : value);
+}
+
+function weekendStart(now) {
+  const local = new Date(now + kstOffsetMs);
+  const today = Math.floor((now + kstOffsetMs) / dayMs) * dayMs - kstOffsetMs;
+  const weekday = local.getUTCDay();
+  return today + (weekday === 0 ? -1 : 6 - weekday) * dayMs;
 }
 
 function hasEnded(event, now) {
@@ -98,12 +115,14 @@ function statusFor(event, now) {
 function dateText(event) {
   const start = asDate(event.startsAt);
   const date = dateFormat.format(start);
-  if (event.timeKnown === false) return date;
+  if (event.timeKnown === false) {
+    return event.startsAt === event.endsAt ? date : `${date} ~ ${dateFormat.format(asDate(event.endsAt))}`;
+  }
   return `${date} · ${clockFormat.format(start)}–${clockFormat.format(asDate(event.endsAt))}`;
 }
 
 function priceText(event) {
-  if (event.priceKrw === null) return "비용은 원문 참고";
+  if (event.priceKrw === null) return "공식 공고에서 확인";
   if (event.priceKrw === 0) return "무료";
   return `${amountFormat.format(event.priceKrw)}원`;
 }
@@ -232,6 +251,14 @@ function eventCard(event, now) {
 }
 
 function setEmpty(hasFilters) {
+  if (weekendOnly && !hasFilters) {
+    ui.emptyTitle.textContent = "이번 주말에 확인된 행사가 없어요";
+    ui.emptyDescription.textContent = "다른 날짜의 일정도 살펴보세요.";
+    ui.emptyDescription.hidden = false;
+    ui.emptyAction.textContent = "다가오는 행사 보기";
+    ui.emptyAction.dataset.target = "upcoming";
+    return;
+  }
   ui.emptyTitle.textContent = hasFilters ? "조건에 맞는 행사가 없어요" : {
     upcoming: "확인된 다음 일정이 없어요",
     archive: "지난 행사 기록이 없어요",
@@ -252,10 +279,18 @@ function render({ animate = false } = {}) {
   const region = ui.region.value;
   const query = ui.search.value.trim().toLocaleLowerCase("ko-KR");
   const hasFilters = category !== "all" || region !== "all" || Boolean(query);
+  const saturday = weekendOnly ? weekendStart(now) : null;
+  ui.weekendNote.hidden = !weekendOnly;
+  if (weekendOnly) {
+    const sunday = saturday + dayMs;
+    ui.weekendDates.textContent = `이번 주말 · ${shortDateFormat.format(saturday)}~${shortDateFormat.format(sunday)}`;
+  }
   const result = events.filter(event => {
     if (currentView === "saved" && !saved.has(event.id)) return false;
     if (currentView === "archive" && !hasEnded(event, now)) return false;
     if (currentView === "upcoming" && hasEnded(event, now)) return false;
+    if (weekendOnly && (event.registration === "cancelled" || hasEnded(event, saturday)
+        || asDate(event.startsAt).getTime() >= saturday + 2 * dayMs)) return false;
     if (category !== "all" && !event.tags.includes(category)) return false;
     if (region !== "all" && event.region !== region) return false;
     const searchable = [event.title, event.organizer, event.venue, event.address, event.region, event.district, ...event.tags.map(tag => tags[tag])];
@@ -272,16 +307,17 @@ function render({ animate = false } = {}) {
   ui.list.classList.toggle("is-updating", animate);
   ui.list.replaceChildren(...result.map(event => eventCard(event, now)));
   const resultCount = `${amountFormat.format(result.length)}건`;
-  ui.count.textContent = `${views[currentView]} ${resultCount}`;
+  ui.count.textContent = `${weekendOnly ? "이번 주말 행사" : views[currentView]} ${resultCount}`;
   ui.empty.hidden = result.length > 0;
   if (!result.length) setEmpty(hasFilters);
   const upcomingTotal = events.filter(event => !hasEnded(event, now)).length;
   const totals = { upcoming: upcomingTotal, archive: events.length - upcomingTotal, saved: saved.size };
   for (const link of ui.links) {
-    if (link.classList.contains("primary-button")) continue;
+    const badge = link.querySelector(".view-count");
+    if (!badge) continue;
     const view = link.dataset.view;
     const active = view === currentView;
-    link.querySelector(".view-count").textContent = active ? resultCount : `${amountFormat.format(totals[view])}건`;
+    badge.textContent = active ? resultCount : `${amountFormat.format(totals[view])}건`;
     if (active) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   }
@@ -360,6 +396,8 @@ function showDetails(event) {
   }
   ui.detailPrice.textContent = priceText(event);
   ui.detailRules.textContent = event.rules;
+  ui.detailAge.textContent = event.agePolicy ?? "공식 공고에서 확인";
+  ui.detailAlcohol.textContent = event.alcoholPolicy ?? "공식 공고에서 확인";
   ui.detailStatus.textContent = states[status];
   ui.detailNote.textContent = event.note || "";
   ui.detailNote.hidden = !event.note;
@@ -380,9 +418,11 @@ function resetFilters() {
 
 function changeView(scroll) {
   const matched = Object.keys(hashes).find(view => hashes[view] === location.hash);
-  const nextView = matched || "upcoming";
-  if (currentView !== nextView) resetFilters();
+  const nextWeekend = matched === "weekend";
+  const nextView = nextWeekend ? "upcoming" : matched || "upcoming";
+  if (currentView !== nextView || weekendOnly !== nextWeekend) resetFilters();
   currentView = nextView;
+  weekendOnly = nextWeekend;
   render({ animate: true });
   if (scroll && matched) {
     ui.directory.scrollIntoView();
