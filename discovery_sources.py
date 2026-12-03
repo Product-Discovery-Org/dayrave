@@ -40,6 +40,55 @@ def newsletter_notices(entries, source_id, now, lookback_hours):
     return sorted(notices, key=lambda notice: notice["sitemapDate"], reverse=True)
 
 
+class PublicLinks(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.links = []
+        self.current = None
+        self.ignored = False
+
+    def handle_starttag(self, tag, attrs):
+        if tag in {"script", "style"}:
+            self.ignored = True
+        if tag == "a":
+            self.current = (dict(attrs).get("href", ""), [])
+
+    def handle_data(self, data):
+        if self.current is not None and not self.ignored:
+            self.current[1].append(data)
+
+    def handle_endtag(self, tag):
+        if tag in {"script", "style"}:
+            self.ignored = False
+        if tag == "a" and self.current is not None:
+            href, parts = self.current
+            self.links.append((href, " ".join("".join(parts).split())))
+            self.current = None
+
+
+def organizer_ticket_notices(source, previous, download, is_rave, now, lookback_hours):
+    """Use only published ticket links, with first observation as the review timestamp."""
+    page = PublicLinks()
+    page.feed(download(source["url"], "text/html").decode("utf-8"))
+    if not page.links:
+        raise ValueError("public organizer links are missing")
+    notices, current = [], {}
+    for href, title in page.links:
+        address = urlsplit(href)
+        if (address.scheme != "https" or address.netloc != source["ticketHost"]
+                or not re.fullmatch(source["ticketPathPattern"], address.path) or not is_rave(title)):
+            continue
+        url = f"https://{address.netloc}{address.path}"
+        if url in current:
+            continue
+        first_seen = previous.get(url, now.isoformat())
+        current[url] = first_seen
+        if now - timedelta(hours=lookback_hours) <= datetime.fromisoformat(first_seen) <= now:
+            notices.append({"source": source["id"], "action": "review_source_post",
+                            "title": title[:160], "sourceUrl": url, "firstSeenAt": first_seen})
+    return notices, current, len(page.links)
+
+
 class MeetupDetail(HTMLParser):
     def __init__(self):
         super().__init__()

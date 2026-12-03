@@ -100,7 +100,7 @@ jobs:
               observed = data['calendar_matches'] + data['event_page_matches']
               ongoing = sum(not event['ended'] for event in observed)
               print(f'- 공개 채널에서 확인한 레이브 {len(observed)}건 · 종료 전 {ongoing}건')
-              print(f'- 최근 뉴스레터 검수 링크 {len(data["discovery_leads"])}건')
+              print(f'- 최근 뉴스레터·주최사 티켓 검수 링크 {len(data["discovery_leads"])}건')
               print(f'- 신규 후보 {new}건 · 변경 후보 {update}건 · 오류 {len(data["errors"])}건')
           PY
 

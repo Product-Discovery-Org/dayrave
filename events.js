@@ -1,5 +1,5 @@
 globalThis.DAYRAVE_CATALOG = {
-  "lastReviewed": "2026-12-02",
+  "lastReviewed": "2026-12-03",
   "events": [
     {
       "id": "project120130-tinder-2026-12-05",
@@ -56,9 +56,9 @@ globalThis.DAYRAVE_CATALOG = {
     {
       "id": "morning-garden-2026-12-13",
       "title": "모닝가든레이브",
-      "organizer": "씬샵서울 프로그램",
+      "organizer": "씬샵서울 × 틴더코리아",
       "region": "서울",
-      "district": "합정",
+      "district": "홍대",
       "venue": "가든 포에트",
       "address": "서울 마포구 와우산로14길 12",
       "startsAt": "2026-12-13T09:00:00+09:00",
@@ -68,15 +68,16 @@ globalThis.DAYRAVE_CATALOG = {
         "running"
       ],
       "theme": "running",
-      "priceKrw": 30000,
-      "rules": "공고상 18세 이상 · 음료 1잔과 간식 포함",
-      "description": "하우스 DJ 셋을 중심으로 경의선 숲길 러닝, 요가, 바레를 함께 여는 주말 오전 행사.",
+      "priceKrw": null,
+      "rules": "미성년자 참여 제한 · 러닝·요가·바레 중 1개 선택 · 프로그램별 선착순 10명",
+      "description": "홍대 정원주택에서 보내는 일요일 오전. 경의선 숲길 러닝은 09:20–10:20, 요가와 바레는 각각 09:30–10:20에 진행됩니다. DJ 릴레이는 09:00–12:00입니다.",
       "registration": "announced",
-      "note": "공개 예매 공고 기준입니다. 마감과 잔여석은 공식 페이지에서 확인하세요.",
-      "sourceName": "Tinder Events",
-      "sourceKind": "공식 행사 페이지",
-      "sourceUrl": "https://events.tinder.com/ko/events/seoul/seoul/moring-garden-rave-41631545-54dc-4a4d-8e24-f5efdaf7834d/",
-      "checkedAt": "2026-12-02"
+      "note": "씬샵서울 공고는 30,000원(음료 1잔·간식 포함), ARTICKET은 20,000원부터로 표기합니다. 티켓별 구성과 잔여석은 예매처에서 확인해 주세요.",
+      "sourceName": "ARTICKET",
+      "sourceKind": "공식 예매 페이지",
+      "sourceUrl": "https://articket.co.kr/work/8ce30fa4-213f-4dcf-8ce7-2d9cb0d53fd9",
+      "supportUrl": "https://www.instagram.com/sceneshop_seoul/p/DgKIhWCxgXt/",
+      "checkedAt": "2026-12-03"
     },
     {
       "id": "juksan-run-coffee-2026-11-29",

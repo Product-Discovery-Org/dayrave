@@ -1,6 +1,6 @@
 import re
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from catalog_tool import collect
 from discovery_sources import localbody_rows, meetup_rows, newsletter_notices, sitemap_entries
@@ -38,6 +38,28 @@ class DiscoverySourcesTest(unittest.TestCase):
         older = "https://example.org/p/older"
         entries = {recent: "2026-12-02", older: "2026-11-27"}
         self.assertEqual([entry["sourceUrl"] for entry in newsletter_notices(entries, "gstv", NOW, 72)], [recent])
+
+    def test_organizer_ticket_links_preserve_first_seen_and_detect_new_links(self):
+        source = {"id": "organizer", "mode": "public-organizer-ticket-links",
+                  "url": "https://organizer.example/links", "ticketHost": "tickets.example",
+                  "ticketPathPattern": "/work/[a-z-]+", "permission": "public organizer page"}
+        first, second = ("https://tickets.example/work/garden", "https://tickets.example/work/coffee")
+        links = (f'<a href="{first}?utm_source=ig"><style>span {{color:red}}</style>'
+                 '<span>Morning Garden Rave</span> Ticket</a>')
+        ignored = '<a href="https://different.example/work/garden">Coffee Rave</a>'
+        ignored += '<a href="https://tickets.example/work/radio">House radio</a>'
+        options = {"policy": {"sources": [source]}, "catalog": {"events": []}, "notice_lookback_hours": 72}
+        initial = collect(**options, now=NOW, fetch_public=lambda *_: (links + ignored).encode())
+        self.assertEqual([lead["sourceUrl"] for lead in initial["discovery_leads"]], [first])
+        self.assertEqual(initial["discovery_leads"][0]["title"], "Morning Garden Rave Ticket")
+        self.assertEqual(initial["candidates"], [])
+
+        links += f'<a href="{second}">Coffee Rave</a>'
+        review_time = NOW + timedelta(hours=73)
+        replay = collect(**options, now=review_time, discovery_state=initial["discovery_state"],
+                         fetch_public=lambda *_: (links + ignored).encode())
+        self.assertEqual([lead["sourceUrl"] for lead in replay["discovery_leads"]], [second])
+        self.assertEqual(replay["discovery_state"]["organizer"][first], NOW.isoformat())
 
     def test_weekly_listing_uses_public_day_and_time(self):
         html = '''<time datetime="2026-12-05"></time>

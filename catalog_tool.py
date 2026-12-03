@@ -10,7 +10,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 from xml.etree.ElementTree import ParseError
 
-from discovery_sources import localbody_rows, meetup_rows, newsletter_notices, sitemap_entries
+from discovery_sources import localbody_rows, meetup_rows, newsletter_notices, organizer_ticket_notices, sitemap_entries
 
 
 ROOT = Path(__file__).resolve().parent
@@ -332,6 +332,15 @@ def collect(policy, catalog, now, observations=None, fetch=load_feed, fetch_cale
                 discovery_leads.extend(notices)
                 fetched.append({"source": source_id, "scanned_rows": len(entries), "matched_rows": 0,
                                 "recent_posts": len(notices), "publicPage": source["publicPage"]})
+                continue
+            elif source["mode"] == "public-organizer-ticket-links":
+                notices, state, row_count = organizer_ticket_notices(
+                    source, discovery_state.get(source_id, {}), fetch_public, DAYTIME_RAVE.search,
+                    now.astimezone(KST), notice_lookback_hours)
+                discovery_state[source_id] = state
+                discovery_leads.extend(notices)
+                fetched.append({"source": source_id, "scanned_rows": row_count, "matched_rows": len(state),
+                                "recent_posts": len(notices), "publicPage": source["url"]})
                 continue
             elif source["mode"] == "public-weekly-list":
                 rows, row_count = localbody_rows(source, fetch_public, DAYTIME_RAVE.search, KST)
