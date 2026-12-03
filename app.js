@@ -47,6 +47,7 @@ const ui = {
   deadlineRow: document.querySelector("#detail-deadline-row"),
   deadline: document.querySelector("#detail-deadline"),
   detailVenue: document.querySelector("#detail-venue"),
+  detailMap: document.querySelector("#detail-map"),
   detailPrice: document.querySelector("#detail-price"),
   detailRules: document.querySelector("#detail-rules"),
   detailStatus: document.querySelector("#detail-status"),
@@ -350,6 +351,13 @@ function showDetails(event) {
       + (event.deadline.length > 10 ? ` ${clockFormat.format(deadline)}` : "");
   }
   ui.detailVenue.textContent = [event.venue, event.address].filter(Boolean).join(" · ");
+  const showMap = event.kakaoPlaceId && !["past", "held", "cancelled"].includes(status);
+  ui.detailMap.hidden = !showMap;
+  if (showMap) {
+    ui.detailMap.href = `https://map.kakao.com/link/map/${event.kakaoPlaceId}`;
+  } else {
+    ui.detailMap.removeAttribute("href");
+  }
   ui.detailPrice.textContent = priceText(event);
   ui.detailRules.textContent = event.rules;
   ui.detailStatus.textContent = states[status];
@@ -533,6 +541,7 @@ ui.list.addEventListener("click", event => {
   else showDetails(selected);
 });
 ui.detailSave.addEventListener("click", () => toggleFavorite(byId.get(openEventId), false));
+ui.detailMap.addEventListener("click", () => trackEventAction("event_map_click", openEventId));
 ui.detailSource.addEventListener("click", () => trackEventAction("official_link_click", openEventId));
 ui.dialog.addEventListener("close", () => {
   focusCard(openEventId, ".event-title");

@@ -91,6 +91,13 @@ def audit(catalog, now):
         if event.get("deadline") and event_time(event["deadline"]) > end:
             raise ValueError(f"{event_id}: registration deadline is past the event")
         source = canonical_url(event["sourceUrl"])
+        if "kakaoPlaceId" in event:
+            place_id = event["kakaoPlaceId"]
+            address = event.get("address")
+            if not isinstance(place_id, str) or not re.fullmatch(r"[0-9]+", place_id):
+                raise ValueError(f"{event_id}: invalid Kakao Map place ID")
+            if not isinstance(address, str) or not address.strip():
+                raise ValueError(f"{event_id}: Kakao Map place ID requires a public address")
         if event.get("supportUrl"):
             canonical_url(event["supportUrl"])
         fingerprint = (source, start)

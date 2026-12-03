@@ -44,6 +44,8 @@ Actions 실행 결과의 `dayrave-review`에서 `event-candidates.json`을 확�
 
 카드에는 지역과 동네를 표시한다. 공고나 행사장이 공개한 주소는 행사 상세와 검색에 사용한다. 모닝 태그는 오전 일정 또는 명시된 모닝레이브, 러닝 태그는 실제 달리기 프로그램, 커피 태그는 커피가 주요 프로그램으로 명시된 경우에 붙인다. 행사장이 카페이거나 음료를 제공한다는 정보만 있는 경우에는 커피 태그를 붙이지 않는다.
 
+공개된 행사장 주소와 카카오맵 장소 상세가 일치하면 `events.js`에 `kakaoPlaceId`를 숫자 문자열로 추가한다. 예를 들어 장소 상세 URL이 `https://place.map.kakao.com/123456789`이면 `"123456789"`를 입력한다. 장소가 바뀌면 주소와 장소 ID를 함께 확인하고, 새 목적지가 확인될 때까지 장소 ID는 삭제한다. 도착에 필요한 동·층·호수는 주소에 남긴다. 장소 ID가 있는 예정 행사 상세에서 카카오맵을 열 수 있으며 클릭은 GA4의 `event_map_click`으로 기록된다.
+
 ```sh
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
