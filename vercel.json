@@ -3,5 +3,16 @@
   "framework": null,
   "installCommand": "npm ci",
   "buildCommand": "npm run build",
-  "outputDirectory": "dist"
+  "outputDirectory": "dist",
+  "rewrites": [{ "source": "/admin", "destination": "/api/admin-analytics" }],
+  "functions": {
+    "api/analytics-digest.js": { "experimentalTriggers": [{ "type": "schedule/v1beta" }] }
+  },
+  "schedules": {
+    "dayrave-analytics-digest": {
+      "schedule": "0 22 * * *",
+      "timezone": "Asia/Seoul",
+      "function": "api/analytics-digest"
+    }
+  }
 }

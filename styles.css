@@ -322,6 +322,19 @@ ul { list-style: none; padding: 0; }
 .info-page .primary-button { margin-block: 12px; }
 .event-page-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
 .event-page-nav .text-link { display: inline-flex; align-items: center; min-height: 44px; }
+.admin-page { max-width: 990px; }
+.admin-date-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-block: 18px; }
+.admin-date-form input { min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); }
+.admin-days { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr)); gap: 16px; }
+.admin-day { min-width: 0; padding: clamp(14px, 3vw, 24px); border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+.admin-day h2 { margin-top: 0; }
+.admin-day h3 { margin-top: 22px; margin-bottom: 5px; font-size: 15px; }
+.admin-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.admin-metrics div { min-width: 0; border-top: 1px solid var(--line); padding-top: 9px; }
+.admin-metrics dt, .admin-sources { color: var(--muted); font-size: 14px; }
+.admin-metrics dd { margin: 4px 0 0; font-size: 19px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.admin-sources li { display: flex; justify-content: space-between; gap: 8px; }
+.admin-sources strong { flex: none; color: var(--ink); }
 
 .site-footer { border-top: 1px solid var(--line); }
 .footer-inner { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding-block: 22px; }

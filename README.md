@@ -20,6 +20,19 @@ python3 -m http.server 8765 --bind 127.0.0.1
 
 카드와 상세의 하트로 행사당 브라우저 한 건을 저장한다. 카드의 하트 옆 숫자는 전체 저장 수다. 이 브라우저에서 기존에 저장한 행사는 처음 다시 방문할 때 합산한다. 계정, 이름, 연락처 없이 브라우저에서 만든 임의 식별자의 해시만 Vercel 비공개 Blob에 저장한다. `BLOB_READ_WRITE_TOKEN`은 프로젝트에 연결된 Blob에서 주입된다. 정적 로컬 실행은 개인 저장함을 사용할 수 있다.
 
+## 관리자 유입 결산
+
+`/admin`에서 날짜별 GA4 결산을 조회한다. 당일 잠정치와 전날 하루의 사용자, 세션, 주요 유입 경로, 행사 상세·공식 공고·저장 행동을 보여준다. 결산은 연결된 비공개 Blob의 `analytics-digests/production/v1/`에 날짜당 한 번 저장한다. 실패하거나 아직 저장되지 않은 날짜는 결산 없음으로 표시한다.
+
+배포 전에 [Google Analytics Data API](https://developers.google.com/analytics/devguides/reporting/data/v1/quickstart)를 사용 설정하고, 전용 서비스 계정에 DAYRAVE 속성(`566762884`)의 조회자 권한을 부여한다. 속성의 보고 시간대는 `Asia/Seoul`이어야 한다. 아래 값은 Vercel의 Production 환경 변수에 등록한다.
+
+| 환경 변수 | 값 |
+| --- | --- |
+| `DAYRAVE_GA4_SERVICE_ACCOUNT` | 전용 서비스 계정의 자격 증명 JSON |
+| `DAYRAVE_ADMIN_PASSWORD` | 길이 32자 이상의 무작위 관리자 비밀번호. 관리자 아이디는 `dayrave`다. |
+
+Vercel Schedules의 `dayrave-analytics-digest`가 한국 시간 22시에 비공개 함수를 예약한다. Hobby에서는 15분 범위 안에 시작한다. 배포 후 Vercel의 **Schedules**에서 운영 항목을 한 번 수동 실행해 실행 기록과 `/admin` 저장 결과를 확인한다. 실패한 실행은 같은 화면에서 다시 실행할 수 있다. 날짜 기준은 예약된 시각이며, 미리보기의 저장 경로는 운영과 분리된다.
+
 ## 행사 제보
 
 상단 `행사 제보`에서 주최사 공고나 예매 페이지의 공개 HTTPS 링크를 받는다. 접수된 링크와 접수 시각은 프로젝트 Storage의 비공개 Blob `dayrave-saves` 아래 `reports/production/`에서 확인한다. Preview의 제보는 `reports/preview/`에 저장된다. 같은 링크가 다시 들어오면 첫 접수 기록을 유지한다. 운영자가 원문을 확인한 뒤 기존 검수 절차로 카탈로그에 반영한다.
