@@ -67,7 +67,7 @@ jobs:
           while IFS= read -r artifact_id; do
             if timeout 15s gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact_id/zip" > "$restore_dir/state.zip" \
               && unzip -p "$restore_dir/state.zip" dayrave-discovery.json > "$restore_dir/state.json" \
-              && jq -es 'length == 1 and (.[0] | type == "object")' "$restore_dir/state.json" >/dev/null; then
+              && python3 catalog_tool.py check-discovery-state --discovery-state "$restore_dir/state.json"; then
               mv "$restore_dir/state.json" "$RUNNER_TEMP/dayrave-discovery.json"
               echo "Restored discovery state from artifact $artifact_id."
               exit 0

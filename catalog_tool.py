@@ -78,6 +78,32 @@ def index_event_sources(events):
     return indexed
 
 
+def read_discovery_state(path, policy):
+    state = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(state, dict) or not all(isinstance(entries, dict) for entries in state.values()):
+        raise ValueError("discovery state must map source IDs to entries")
+    for source in policy["sources"]:
+        source_id = source["id"]
+        entries = state.get(source_id, {})
+        if source["mode"] == "public-organizer-ticket-links":
+            for first_seen in entries.values():
+                try:
+                    if datetime.fromisoformat(first_seen).utcoffset() is None:
+                        raise ValueError("missing UTC offset")
+                except (TypeError, ValueError) as error:
+                    raise ValueError(f"{source_id}: invalid first-seen timestamp") from error
+        elif source["mode"] == "public-meetup-sitemap":
+            for entry in entries.values():
+                if not isinstance(entry, dict) or not isinstance(entry.get("lastmod"), str) or "event" not in entry:
+                    raise ValueError(f"{source_id}: invalid cached meetup entry")
+                event = entry["event"]
+                if event is not None and (not isinstance(event, dict) or not all(
+                        isinstance(event.get(field), str) and event[field].strip()
+                        for field in ("title", "startsAt", "sourceUrl"))):
+                    raise ValueError(f"{source_id}: invalid cached meetup event")
+    return state
+
+
 def audit(catalog, now):
     last_reviewed = date.fromisoformat(catalog["lastReviewed"])
     ids = set()
@@ -381,7 +407,7 @@ def collect(policy, catalog, now, observations=None, fetch=load_feed, fetch_cale
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("audit", "collect"))
+    parser.add_argument("action", choices=("audit", "collect", "check-discovery-state"))
     parser.add_argument("--catalog", type=Path, default=ROOT / "events.js")
     parser.add_argument("--policy", type=Path, default=ROOT / "source-policy.json")
     parser.add_argument("--observations", type=Path, help="JSON metadata observed in public search")
@@ -391,6 +417,12 @@ def main():
     parser.add_argument("--as-of", help="ISO time with offset, useful for reproducing a review")
     args = parser.parse_args()
     try:
+        if args.action == "check-discovery-state":
+            if args.discovery_state is None:
+                parser.error("check-discovery-state requires --discovery-state")
+            policy = json.loads(args.policy.read_text(encoding="utf-8"))
+            read_discovery_state(args.discovery_state, policy)
+            return 0
         now = event_time(args.as_of) if args.as_of else datetime.now(KST)
         catalog = read_catalog(args.catalog)
         if args.action == "audit":
@@ -401,7 +433,7 @@ def main():
             policy = json.loads(args.policy.read_text(encoding="utf-8"))
             observations = json.loads(args.observations.read_text(encoding="utf-8")) if args.observations else None
             state_path = args.discovery_state
-            state = json.loads(state_path.read_text(encoding="utf-8")) if state_path and state_path.exists() else {}
+            state = read_discovery_state(state_path, policy) if state_path and state_path.exists() else {}
             result = collect(policy, catalog, now, observations, discovery_state=state,
                              lookahead_days=args.lookahead_days, notice_lookback_hours=args.notice_lookback_hours)
             updated = result.pop("discovery_state")

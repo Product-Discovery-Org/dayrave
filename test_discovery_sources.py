@@ -1,8 +1,11 @@
+import json
 import re
 import unittest
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
-from catalog_tool import ROOT, audit, collect, read_catalog
+from catalog_tool import ROOT, audit, collect, read_catalog, read_discovery_state
 from discovery_sources import localbody_rows, meetup_rows, newsletter_notices, sitemap_entries
 
 
@@ -67,6 +70,25 @@ class DiscoverySourcesTest(unittest.TestCase):
                          fetch_public=lambda *_: (links + ignored).encode())
         self.assertEqual([lead["sourceUrl"] for lead in replay["discovery_leads"]], [second])
         self.assertEqual(replay["discovery_state"]["organizer"][first], NOW.isoformat())
+
+    def test_discovery_state_rejects_unusable_source_entries(self):
+        policy = {"sources": [
+            {"id": "organizer", "mode": "public-organizer-ticket-links"},
+            {"id": "meetup", "mode": "public-meetup-sitemap"},
+        ]}
+        with TemporaryDirectory() as directory:
+            state_file = Path(directory) / "state.json"
+            valid = {"organizer": {URL: NOW.isoformat()}, "meetup": {URL: {"lastmod": "", "event": None}}}
+            state_file.write_text(json.dumps(valid), encoding="utf-8")
+            self.assertEqual(read_discovery_state(state_file, policy), valid)
+            for first_seen in ("invalid-first-seen", NOW.replace(tzinfo=None).isoformat(), {}):
+                with self.subTest(first_seen=first_seen):
+                    state_file.write_text(json.dumps({**valid, "organizer": {URL: first_seen}}), encoding="utf-8")
+                    with self.assertRaisesRegex(ValueError, "organizer: invalid first-seen timestamp"):
+                        read_discovery_state(state_file, policy)
+            state_file.write_text(json.dumps({**valid, "meetup": {URL: {"lastmod": ""}}}), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "meetup: invalid cached meetup entry"):
+                read_discovery_state(state_file, policy)
 
     def test_weekly_listing_uses_public_day_and_time(self):
         html = '''<time datetime="2026-12-05"></time>
