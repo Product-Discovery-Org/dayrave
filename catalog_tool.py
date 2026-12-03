@@ -63,10 +63,24 @@ def event_time(value, end=False):
     return parsed
 
 
+def index_event_sources(events):
+    indexed = {}
+    for event in events:
+        aliases = event.get("sourceAliases", [])
+        if not isinstance(aliases, list) or not all(isinstance(alias, str) for alias in aliases):
+            raise ValueError(f'{event["id"]}: sourceAliases must be a list of URLs')
+        start = event_time(event["startsAt"])
+        for url in (event["sourceUrl"], *aliases):
+            key = (canonical_url(url), start)
+            if key in indexed:
+                raise ValueError(f'{event["id"]}: duplicate link and date')
+            indexed[key] = event
+    return indexed
+
+
 def audit(catalog, now):
     last_reviewed = date.fromisoformat(catalog["lastReviewed"])
     ids = set()
-    fingerprints = set()
     review = []
     for event in catalog["events"]:
         event_id = event["id"]
@@ -90,7 +104,6 @@ def audit(catalog, now):
             raise ValueError(f"{event_id}: event ends before start")
         if event.get("deadline") and event_time(event["deadline"]) > end:
             raise ValueError(f"{event_id}: registration deadline is past the event")
-        source = canonical_url(event["sourceUrl"])
         if "kakaoPlaceId" in event:
             place_id = event["kakaoPlaceId"]
             address = event.get("address")
@@ -100,10 +113,6 @@ def audit(catalog, now):
                 raise ValueError(f"{event_id}: Kakao Map place ID requires a public address")
         if event.get("supportUrl"):
             canonical_url(event["supportUrl"])
-        fingerprint = (source, start)
-        if fingerprint in fingerprints:
-            raise ValueError(f"{event_id}: duplicate link and date")
-        fingerprints.add(fingerprint)
         checked = date.fromisoformat(event["checkedAt"])
         if checked > last_reviewed or checked > now.astimezone(KST).date():
             raise ValueError(f"{event_id}: inconsistent source check date")
@@ -114,6 +123,7 @@ def audit(catalog, now):
             if checked <= now.astimezone(KST).date() - timedelta(days=2) or start - now < timedelta(days=2):
                 review.append({"title": event["title"], "sourceUrl": event["sourceUrl"],
                                "reason": "행사 임박 또는 확인일 경과"})
+    index_event_sources(catalog["events"])
     return {"published_events": len(ids), "needs_manual_recheck": review}
 
 
@@ -217,8 +227,7 @@ def public_festival_rows(fetch, now):
 
 
 def review_rows(sources, catalog, now, observed_sources, lookahead_days):
-    published = {(canonical_url(event["sourceUrl"]), event_time(event["startsAt"])): event
-                 for event in catalog["events"]}
+    published = index_event_sources(catalog["events"])
     by_id = {event["id"]: event for event in catalog["events"]}
     comparable = {"startsAt", "endsAt", "deadline"}
     seen = set()

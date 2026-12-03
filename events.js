@@ -79,6 +79,9 @@ globalThis.DAYRAVE_CATALOG = {
       "sourceName": "ARTICKET",
       "sourceKind": "공식 예매 페이지",
       "sourceUrl": "https://articket.co.kr/work/8ce30fa4-213f-4dcf-8ce7-2d9cb0d53fd9",
+      "sourceAliases": [
+        "https://events.tinder.com/ko/events/seoul/seoul/moring-garden-rave-41631545-54dc-4a4d-8e24-f5efdaf7834d/"
+      ],
       "supportUrl": "https://www.instagram.com/sceneshop_seoul/p/DgKIhWCxgXt/",
       "checkedAt": "2026-12-03"
     },

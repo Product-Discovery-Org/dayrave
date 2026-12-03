@@ -2,7 +2,7 @@ import re
 import unittest
 from datetime import datetime, timedelta, timezone
 
-from catalog_tool import collect
+from catalog_tool import ROOT, audit, collect, read_catalog
 from discovery_sources import localbody_rows, meetup_rows, newsletter_notices, sitemap_entries
 
 
@@ -11,6 +11,8 @@ NOW = datetime.fromisoformat("2026-12-02T20:30:00+09:00")
 SITE = {"id": "meetup", "url": "https://example.org/sitemap.xml", "pathPattern": "/events/[a-z-]+",
         "maxDetailPages": 1}
 RAVE = re.compile("rave", re.I)
+GARDEN_ID = "morning-garden-2026-12-13"
+GARDEN_TINDER_URL = "https://events.tinder.com/ko/events/seoul/seoul/moring-garden-rave-41631545-54dc-4a4d-8e24-f5efdaf7834d/"
 
 
 class DiscoverySourcesTest(unittest.TestCase):
@@ -83,3 +85,33 @@ class DiscoverySourcesTest(unittest.TestCase):
         outside = collect({"sources": []}, {"events": []}, NOW, observations, lookahead_days=9)
         self.assertEqual(len(nearby["candidates"]), 1)
         self.assertEqual(outside["candidates"], [])
+
+    def test_garden_observations_from_old_and_current_links_match_one_event(self):
+        catalog = read_catalog(ROOT / "events.js")
+        event = next(event for event in catalog["events"] if event["id"] == GARDEN_ID)
+        row = {"title": event["title"], "startsAt": event["startsAt"]}
+        observations = {"events": [
+            {**row, "sourceUrl": GARDEN_TINDER_URL + "?utm_source=instagram"},
+            {**row, "sourceUrl": event["sourceUrl"]},
+        ]}
+        unchanged = collect({"sources": []}, catalog, NOW, observations)
+        self.assertEqual(unchanged["errors"], [])
+        self.assertEqual(unchanged["candidates"], [])
+        for observation in observations["events"]:
+            observation["registration"] = "closed"
+        changed = collect({"sources": []}, catalog, NOW, observations)
+        candidate, = changed["candidates"]
+        self.assertEqual((candidate["action"], candidate["eventId"]), ("review_update", GARDEN_ID))
+        self.assertEqual(candidate["changes"], {"registration": {"from": "announced", "to": "closed"}})
+
+    def test_catalog_rejects_a_previous_url_used_as_another_events_primary_url(self):
+        catalog = read_catalog(ROOT / "events.js")
+        event = next(event for event in catalog["events"] if event["id"] == GARDEN_ID)
+        event["sourceAliases"] = [GARDEN_TINDER_URL]
+        duplicate = {**event, "id": "duplicate-garden", "sourceUrl": GARDEN_TINDER_URL,
+                     "sourceAliases": []}
+        catalog["events"].append(duplicate)
+        with self.assertRaisesRegex(ValueError, "duplicate link and date"):
+            audit(catalog, NOW + timedelta(days=1))
+        with self.assertRaisesRegex(ValueError, "duplicate link and date"):
+            collect({"sources": []}, catalog, NOW)
