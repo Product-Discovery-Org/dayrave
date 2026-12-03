@@ -22,7 +22,7 @@ python3 -m http.server 8765 --bind 127.0.0.1
 
 ## 관리자 유입 결산
 
-`/admin`에서 날짜별 GA4 결산을 조회한다. 당일 잠정치와 전날 하루의 사용자, 세션, 주요 유입 경로, 행사 상세·공식 공고·저장 행동을 보여준다. 결산은 연결된 비공개 Blob의 `analytics-digests/production/v1/`에 날짜당 한 번 저장한다. 실패하거나 아직 저장되지 않은 날짜는 결산 없음으로 표시한다.
+`/admin`에서 최근 14일 세션을 막대그래프로 비교하거나 날짜를 선택해 사용자, 세션, 주요 유입 경로, 행사 상세·공식 공고·저장 행동을 확인한다. 다음 날 저장한 하루 집계를 우선 표시하고, 해당 데이터가 없으면 당일 기록을 잠정치로 표시한다. 결산은 연결된 비공개 Blob의 `analytics-digests/production/v1/`에 날짜당 한 번 저장한다. 실패하거나 아직 저장되지 않은 날짜는 결산 없음으로 표시한다.
 
 배포 전에 [Google Analytics Data API](https://developers.google.com/analytics/devguides/reporting/data/v1/quickstart)를 사용 설정하고, 전용 서비스 계정에 DAYRAVE 속성(`566762884`)의 조회자 권한을 부여한다. 속성의 보고 시간대는 `Asia/Seoul`이어야 한다. 아래 값은 Vercel의 Production 환경 변수에 등록한다.
 
