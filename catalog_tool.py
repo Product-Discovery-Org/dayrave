@@ -132,6 +132,12 @@ def audit(catalog, now):
         for field in ("agePolicy", "alcoholPolicy"):
             if field in event and (not isinstance(event[field], str) or not event[field].strip()):
                 raise ValueError(f"{event_id}: invalid {field}")
+        if "program" in event:
+            rows = event["program"]
+            if not isinstance(rows, list) or not rows or not all(
+                    isinstance(row, dict) and all(isinstance(row.get(key), str) and row[key].strip()
+                                                 for key in ("time", "label")) for row in rows):
+                raise ValueError(f"{event_id}: invalid program")
         price = event["priceKrw"]
         if price is not None and (type(price) is not int or price < 0):
             raise ValueError(f"{event_id}: invalid price")

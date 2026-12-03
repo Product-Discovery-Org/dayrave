@@ -1,5 +1,7 @@
 "use strict";
 
+const { asDate, dayMs, hasEnded, states, statusFor } = globalThis.DAYRAVE_EVENT_STATE;
+
 const catalog = globalThis.DAYRAVE_CATALOG;
 const events = catalog.events;
 const byId = new Map(events.map(event => [event.id, event]));
@@ -9,17 +11,8 @@ const tags = {
 };
 const views = { upcoming: "다가오는 행사", weekend: "이번 주말 행사", archive: "지난 행사", saved: "저장한 행사" };
 const hashes = { upcoming: "#events", weekend: "#weekend", archive: "#archive", saved: "#saved" };
-const states = {
-  announced: "모집 중",
-  closed: "신청 마감",
-  unknown: "접수 확인 필요",
-  cancelled: "취소",
-  held: "개최 확인",
-  past: "지난 공고",
-};
 const regionOrder = ["서울", "경기", "인천", "부산", "대전", "대구", "광주", "전북", "제주"];
 const kst = "Asia/Seoul";
-const dayMs = 24 * 60 * 60 * 1000;
 const kstOffsetMs = 9 * 60 * 60 * 1000;
 const dateFormat = new Intl.DateTimeFormat("ko-KR", { timeZone: kst, month: "long", day: "numeric", weekday: "long" });
 const shortDateFormat = new Intl.DateTimeFormat("ko-KR", { timeZone: kst, month: "long", day: "numeric" });
@@ -87,30 +80,11 @@ function readSaved() {
   }
 }
 
-function asDate(value) {
-  return new Date(value.length === 10 ? `${value}T00:00:00+09:00` : value);
-}
-
 function weekendStart(now) {
   const local = new Date(now + kstOffsetMs);
   const today = Math.floor((now + kstOffsetMs) / dayMs) * dayMs - kstOffsetMs;
   const weekday = local.getUTCDay();
   return today + (weekday === 0 ? -1 : 6 - weekday) * dayMs;
-}
-
-function hasEnded(event, now) {
-  const end = asDate(event.endsAt).getTime();
-  const endBoundary = event.endsAt.length === 10 ? end + dayMs : end;
-  return now >= endBoundary;
-}
-
-function statusFor(event, now) {
-  if (event.registration === "cancelled") return "cancelled";
-  if (event.registration === "held") return "held";
-  if (hasEnded(event, now)) return "past";
-  if (event.deadline && now >= asDate(event.deadline).getTime()) return "closed";
-  if (event.registration === "announced" && now >= asDate(event.checkedAt).getTime() + 2 * dayMs) return "unknown";
-  return event.registration;
 }
 
 function dateText(event) {

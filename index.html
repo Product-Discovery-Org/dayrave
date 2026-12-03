@@ -4,12 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#121311">
-  <meta name="description" content="모닝·커피·러닝 레이브부터 낮 DJ와 카페 DJ까지, 주말에 갈 행사와 공식 신청 정보를 찾아보세요.">
-  <title>모닝·커피·러닝 레이브와 낮 DJ 일정 | DAYRAVE</title>
+  <meta name="description" content="서울 모닝 레이브부터 전국 커피·러닝 레이브와 낮 DJ까지, 주말에 갈 행사와 공식 신청 정보를 찾아보세요.">
+  <title>모닝 레이브·커피·러닝 레이브와 낮 DJ 일정 | DAYRAVE</title>
   <link rel="canonical" href="https://dayrave.click/">
   <link rel="stylesheet" href="styles.css">
   <script defer src="analytics.js"></script>
   <script defer src="events.js"></script>
+  <script defer src="event-state.js"></script>
   <script defer src="app.js"></script>
   <script defer src="/_vercel/insights/script.js"></script>
 </head>
@@ -46,7 +47,10 @@
 
     <section class="directory" id="events" aria-labelledby="directory-title">
       <div class="directory-heading" id="weekend">
-        <h2 class="section-title" id="directory-title" tabindex="-1">행사 일정</h2>
+        <div class="directory-title-row">
+          <h2 class="section-title" id="directory-title" tabindex="-1">행사 일정</h2>
+          <a class="text-link guide-link" href="/morning-rave/">서울 모닝 레이브 일정</a>
+        </div>
         <nav class="view-tabs" aria-label="행사 목록 선택">
           <a href="#events" data-view="upcoming">다가오는 행사 <span class="view-count"></span></a>
           <a href="#weekend" data-view="weekend">이번 주말 행사 <span class="view-count"></span></a>
