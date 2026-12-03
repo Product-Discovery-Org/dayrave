@@ -56,14 +56,25 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -o pipefail
-          previous=$(gh api --method GET --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/artifacts" \
+          snapshots=$(gh api --method GET --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/artifacts" \
             -f name=dayrave-discovery-state -F per_page=100 | jq -r '
             [.[].artifacts[] | select(.expired == false and .workflow_run.head_branch == "main")]
-            | max_by([.created_at, .id]) | .workflow_run.id // empty')
-          if [ -n "$previous" ]; then
-            gh run download "$previous" --repo "$GITHUB_REPOSITORY" --name dayrave-discovery-state \
-              --dir "$RUNNER_TEMP"
+            | sort_by([.created_at, .id]) | reverse | .[:3][].id')
+          if [ -z "$snapshots" ]; then
+            exit 0
           fi
+          restore_dir=$(mktemp -d "$RUNNER_TEMP/dayrave-restore.XXXXXX")
+          while IFS= read -r artifact_id; do
+            if timeout 15s gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact_id/zip" > "$restore_dir/state.zip" \
+              && unzip -p "$restore_dir/state.zip" dayrave-discovery.json > "$restore_dir/state.json" \
+              && jq -es 'length == 1 and (.[0] | type == "object")' "$restore_dir/state.json" >/dev/null; then
+              mv "$restore_dir/state.json" "$RUNNER_TEMP/dayrave-discovery.json"
+              echo "Restored discovery state from artifact $artifact_id."
+              exit 0
+            fi
+            echo "::warning::Could not restore discovery state from artifact $artifact_id."
+          done <<< "$snapshots"
+          echo "::warning::No usable discovery state. Continuing collection with an empty state."
 
       - name: Fetch sources and detect changes
         id: collect_sources
@@ -115,6 +126,7 @@ jobs:
           PY
 
       - name: Upload review results
+        id: upload_review
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -124,7 +136,9 @@ jobs:
           retention-days: 14
 
       - name: Save discovery state for the next run
-        if: ${{ !cancelled() && steps.collect_sources.outputs.checkpoint_ready == 'true' }}
+        if: >-
+          ${{ !cancelled() && steps.collect_sources.outputs.checkpoint_ready == 'true'
+              && steps.upload_review.outcome == 'success' && steps.upload_review.outputs.artifact-id != '' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: dayrave-discovery-state
