@@ -121,8 +121,12 @@ def meetup_rows(source, entries, previous, download, is_rave):
             page.feed(download(url, "text/html", 1_500_000).decode("utf-8"))
             if not page.title or not page.starts_at:
                 raise ValueError("public event title or start missing")
-            datetime.fromisoformat(page.starts_at)
-            event = {"title": page.title, "startsAt": page.starts_at, "sourceUrl": url} if is_rave(page.title) else None
+            start = datetime.fromisoformat(page.starts_at)
+            event = None
+            if is_rave(page.title):
+                if len(page.starts_at) != 10 and start.utcoffset() is None:
+                    raise ValueError("public event start needs a UTC offset")
+                event = {"title": page.title, "startsAt": page.starts_at, "sourceUrl": url}
             current[url] = {"lastmod": updated, "event": event}
         except HTTPError as error:
             if error.code in {404, 410}:

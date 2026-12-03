@@ -38,6 +38,18 @@ class DiscoverySourcesTest(unittest.TestCase):
         _, state, _, fetched = meetup_rows(SITE, {}, state, lambda *_: self.fail("refetched"), RAVE.search)
         self.assertEqual((fetched, state), (0, {}))
 
+    def test_meetup_without_offset_is_not_cached_and_can_be_retried(self):
+        entries = {URL: "2026-12-02"}
+        html = b'<meta property="og:title" content="Morning Rave"><time datetime="2026-12-07T09:00:00">'
+        events, state, errors, fetched = meetup_rows(SITE, entries, {}, lambda *_: html, RAVE.search)
+        self.assertEqual((events, state, fetched), ([], {}, 1))
+        self.assertIn("UTC offset", errors[0]["error"])
+
+        corrected = html.replace(b'09:00:00"', b'09:00:00+09:00"')
+        events, _, errors, fetched = meetup_rows(SITE, entries, state, lambda *_: corrected, RAVE.search)
+        self.assertEqual((fetched, errors), (1, []))
+        self.assertEqual(events[0]["startsAt"], "2026-12-07T09:00:00+09:00")
+
     def test_editorial_links_use_publish_date_window(self):
         recent = "https://example.org/p/recent"
         older = "https://example.org/p/older"
@@ -88,6 +100,11 @@ class DiscoverySourcesTest(unittest.TestCase):
                         read_discovery_state(state_file, policy)
             state_file.write_text(json.dumps({**valid, "meetup": {URL: {"lastmod": ""}}}), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "meetup: invalid cached meetup entry"):
+                read_discovery_state(state_file, policy)
+            cached = {"lastmod": "", "event": {"title": "Morning Rave", "startsAt": "2026-12-07T09:00:00",
+                                                   "sourceUrl": URL}}
+            state_file.write_text(json.dumps({**valid, "meetup": {URL: cached}}), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "meetup: invalid cached meetup start"):
                 read_discovery_state(state_file, policy)
 
     def test_weekly_listing_uses_public_day_and_time(self):

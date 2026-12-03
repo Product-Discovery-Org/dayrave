@@ -101,6 +101,11 @@ def read_discovery_state(path, policy):
                         isinstance(event.get(field), str) and event[field].strip()
                         for field in ("title", "startsAt", "sourceUrl"))):
                     raise ValueError(f"{source_id}: invalid cached meetup event")
+                if event is not None:
+                    try:
+                        event_time(event["startsAt"])
+                    except ValueError as error:
+                        raise ValueError(f"{source_id}: invalid cached meetup start") from error
     return state
 
 
