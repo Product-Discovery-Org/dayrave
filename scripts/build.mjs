@@ -117,7 +117,10 @@ function eventPage(event) {
     ${event.note ? `<p class="detail-note">${escapeHtml(event.note)}</p>` : ""}
     <p class="detail-source-credit">출처 · ${escapeHtml(event.sourceName)} · ${escapeHtml(event.sourceKind)}</p>
     <a class="primary-button" href="${escapeHtml(source.href)}" target="_blank" rel="noopener noreferrer" data-official-event="${escapeHtml(event.id)}">공식 공고 보기</a>
-    <p><a class="text-link" href="${guidePath}">낮 레이브 입문 가이드</a></p>
+    <nav class="event-page-nav" aria-label="DAYRAVE 둘러보기">
+      <a class="secondary-button" href="/">DAYRAVE 홈으로</a>
+      <a class="text-link" href="${guidePath}">낮 레이브 입문 가이드</a>
+    </nav>
   </article>`,
   });
 }

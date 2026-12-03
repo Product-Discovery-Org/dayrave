@@ -322,6 +322,8 @@ ul { list-style: none; padding: 0; }
 .info-page ol { margin: 0; padding-inline-start: 22px; }
 .info-page li + li { margin-top: 6px; }
 .info-page .primary-button { margin-block: 12px; }
+.event-page-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
+.event-page-nav .text-link { display: inline-flex; align-items: center; min-height: 44px; }
 
 .site-footer { border-top: 1px solid var(--line); }
 .footer-inner { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding-block: 22px; }
