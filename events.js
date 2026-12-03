@@ -9,6 +9,7 @@ globalThis.DAYRAVE_CATALOG = {
       "district": "성수",
       "venue": "XIMXIM · S-Factory",
       "address": "서울 성동구 연무장15길 11 B동 308호",
+      "kakaoPlaceId": "1380256100",
       "startsAt": "2026-12-05T09:00:00+09:00",
       "endsAt": "2026-12-05T11:30:00+09:00",
       "deadline": "2026-12-02T13:00:00+09:00",
@@ -35,6 +36,7 @@ globalThis.DAYRAVE_CATALOG = {
       "district": "신설동",
       "venue": "영훈공업사 잔울림 (Tiny Echo)",
       "address": "서울 동대문구 무학로37길 12",
+      "kakaoPlaceId": "1293363786",
       "startsAt": "2026-12-06T09:00:00+09:00",
       "endsAt": "2026-12-06T11:00:00+09:00",
       "tags": [
@@ -61,6 +63,7 @@ globalThis.DAYRAVE_CATALOG = {
       "district": "합정",
       "venue": "가든 포에트",
       "address": "서울 마포구 와우산로14길 12",
+      "kakaoPlaceId": "916565237",
       "startsAt": "2026-12-13T09:00:00+09:00",
       "endsAt": "2026-12-13T12:00:00+09:00",
       "tags": [

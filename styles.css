@@ -329,6 +329,19 @@ ul { list-style: none; padding: 0; }
 #detail-deadline { font-weight: 750; }
 .detail-facts dt { color: var(--muted); }
 .detail-facts dd { margin: 0; }
+.detail-map {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: fit-content;
+  min-height: 44px;
+  color: var(--lime);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.detail-map:hover { color: var(--ink); }
 .detail-note, .detail-source-credit { margin-block: 12px; color: var(--muted); font-size: 12px; line-height: 1.5; }
 .dialog-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .report-dialog { width: min(100% - 32px, 460px); }
