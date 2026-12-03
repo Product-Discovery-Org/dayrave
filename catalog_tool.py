@@ -369,7 +369,7 @@ def collect(policy, catalog, now, observations=None, fetch=load_feed, fetch_cale
             elif source["mode"] == "public-meetup-sitemap":
                 entries = sitemap_entries(source, fetch_public)
                 rows, state, page_errors, requested = meetup_rows(
-                    source, entries, discovery_state.get(source_id, {}), fetch_public, DAYTIME_EVENT.search)
+                    source, entries, discovery_state.get(source_id, {}), fetch_public, DAYTIME_EVENT)
                 discovery_state[source_id] = state
                 errors.extend(page_errors)
                 page_sources.add(source_id)

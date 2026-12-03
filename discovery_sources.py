@@ -2,6 +2,7 @@
 
 import re
 from datetime import date, datetime, time, timedelta
+from hashlib import sha256
 from html.parser import HTMLParser
 from urllib.error import HTTPError
 from urllib.parse import urljoin, urlsplit
@@ -104,13 +105,14 @@ class MeetupDetail(HTMLParser):
             self.starts_at = attrs.get("datetime", "")
 
 
-def meetup_rows(source, entries, previous, download, is_rave):
-    """Revisit only changed public event pages, newest changes first."""
+def meetup_rows(source, entries, previous, download, matcher):
+    """Revisit changed public pages or entries classified with an older matcher."""
+    classifier = sha256(f"{matcher.flags}:{matcher.pattern}".encode("utf-8")).hexdigest()
     current, errors = {}, []
     fetched = 0
     for url, updated in sorted(entries.items(), key=lambda entry: entry[1], reverse=True):
         cached = previous.get(url)
-        if cached and cached["lastmod"] == updated and updated:
+        if cached and updated and cached["lastmod"] == updated and cached.get("classifier") == classifier:
             current[url] = cached
             continue
         if fetched >= source["maxDetailPages"]:
@@ -123,23 +125,23 @@ def meetup_rows(source, entries, previous, download, is_rave):
                 raise ValueError("public event title or start missing")
             start = datetime.fromisoformat(page.starts_at)
             event = None
-            if is_rave(page.title):
+            if matcher.search(page.title):
                 if len(page.starts_at) != 10 and start.utcoffset() is None:
                     raise ValueError("public event start needs a UTC offset")
                 event = {"title": page.title, "startsAt": page.starts_at, "sourceUrl": url}
-            current[url] = {"lastmod": updated, "event": event}
+            current[url] = {"lastmod": updated, "event": event, "classifier": classifier}
         except HTTPError as error:
             if error.code in {404, 410}:
-                current[url] = {"lastmod": updated, "event": None}
+                current[url] = {"lastmod": updated, "event": None, "classifier": classifier}
             else:
                 errors.append({"source": source["id"], "sourceUrl": url, "error": str(error)})
                 if error.code in {401, 403, 429}:
                     break
         except (OSError, ValueError) as error:
             errors.append({"source": source["id"], "sourceUrl": url, "error": str(error)})
-    # Keep unchanged entries after a rate limit so they need not be downloaded again.
+    # Keep unchanged entries from this matcher after a rate limit.
     for url, cached in previous.items():
-        if url not in current and entries.get(url) == cached["lastmod"]:
+        if url not in current and entries.get(url) == cached["lastmod"] and cached.get("classifier") == classifier:
             current[url] = cached
     return [entry["event"] for entry in current.values() if entry["event"]], current, errors, fetched
 

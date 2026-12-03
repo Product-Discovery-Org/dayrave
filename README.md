@@ -31,7 +31,7 @@ python3 -m http.server 8765 --bind 127.0.0.1
 | [THE ZONE EVENTS](https://luma.com/calendar/cal-1G1oXyLVAhXfrwZ) | 주최사 공개 iCal 구독. `Mushroom, Coffee, Rave 2`의 2026년 5월 2일 14:00–18:00 기록을 수집했다. [행사 공고](https://luma.com/x4ruwkxp) |
 | [Luma 서울](https://luma.com/seoul) | 서울 Discover의 공개 iCal 구독. 새 레이브를 찾는 보조 경로다. |
 | [Local Body](https://localbody.blog/en/events) | 공개 주간 행사 목록에서 레이브 제목·일시·원문 링크를 읽는다. 12월 5일 성수 모닝레이브와 같은 회차는 기존 행사 ID와 대조한다. |
-| [서울모닝커피클럽](https://smcc.global/events) | 공개 사이트맵에서 발견한 모임 상세를 확인한다. 실행당 최대 16개 상세를 읽고, 변경되지 않은 페이지는 이전 성공 실행 결과를 재사용한다. 상업적 이용에는 SMCC 사전 동의가 필요하다. [이용약관](https://www.smcc.global/legal/terms) |
+| [서울모닝커피클럽](https://smcc.global/events) | 공개 사이트맵에서 발견한 모임 상세를 확인한다. 실행당 최대 16개 상세를 읽고, 페이지 수정일과 분류 기준이 같으면 이전 결과를 재사용한다. 기준 변경으로 다시 확인할 공고는 여러 실행에 나눠 처리한다. 상업적 이용에는 SMCC 사전 동의가 필요하다. [이용약관](https://www.smcc.global/legal/terms) |
 | [GSTV](https://gaesoritv.beehiiv.com/archive) | 공개 사이트맵에서 최근 뉴스레터 링크를 발견한다. 자동 HTTP 요청으로는 본문이 403을 반환해, 편집자가 발행 호와 주최자 공고를 대조한다. |
 | [씬샵서울 인포크](https://link.inpock.co.kr/sceneshop) | 공개 프로필에서 레이브 제목이 붙은 ARTICKET 링크를 찾는다. 최초 감지 시점을 배치 상태에 저장하고, 검수 기간 동안 `discovery_leads`에 남긴다. 행사 날짜와 프로그램은 주최자 공고와 예매 페이지를 대조한다. [수집 범위](https://link.inpock.co.kr/robots.txt) |
 | [전국문화축제표준데이터](https://www.data.go.kr/data/15013104/standard.do) | 지역 축제 메타데이터. 카페 팝업과 소규모 모집 공고는 빠질 수 있다. |

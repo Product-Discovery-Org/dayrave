@@ -4,6 +4,7 @@ import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from urllib.error import HTTPError
 
 from catalog_tool import ROOT, audit, collect, read_catalog, read_discovery_state
 from discovery_sources import localbody_rows, meetup_rows, newsletter_notices, sitemap_entries
@@ -30,25 +31,73 @@ class DiscoverySourcesTest(unittest.TestCase):
     def test_meetup_state_keeps_candidates_without_refetching(self):
         html = b'<meta property="og:title" content="Morning Rave | SMCC"><time dateTime="2026-12-07T00:00:00Z">'
         entries = {URL: "2026-12-02"}
-        events, state, errors, fetched = meetup_rows(SITE, entries, {}, lambda *_: html, RAVE.search)
+        events, state, errors, fetched = meetup_rows(SITE, entries, {}, lambda *_: html, RAVE)
         self.assertEqual((fetched, errors), (1, []))
         self.assertEqual(events[0]["title"], "Morning Rave")
-        cached_events, _, _, fetched = meetup_rows(SITE, entries, state, lambda *_: self.fail("refetched"), RAVE.search)
+        cached_events, _, _, fetched = meetup_rows(SITE, entries, state, lambda *_: self.fail("refetched"), RAVE)
         self.assertEqual((fetched, cached_events), (0, events))
-        _, state, _, fetched = meetup_rows(SITE, {}, state, lambda *_: self.fail("refetched"), RAVE.search)
+        _, state, _, fetched = meetup_rows(SITE, {}, state, lambda *_: self.fail("refetched"), RAVE)
         self.assertEqual((fetched, state), (0, {}))
+
+    def test_legacy_meetup_exclusions_are_reclassified_within_the_fetch_limit(self):
+        second_url = "https://example.org/events/another-dj"
+        sitemap = f"""<urlset>
+          <url><loc>{URL}</loc><lastmod>2026-12-02</lastmod></url>
+          <url><loc>{second_url}</loc><lastmod>2026-12-01</lastmod></url>
+        </urlset>""".encode()
+        source = {**SITE, "mode": "public-meetup-sitemap", "permission": "fixture",
+                  "publicPage": SITE["url"]}
+
+        def download(url, *_):
+            if url == source["url"]:
+                return sitemap
+            return '<meta property="og:title" content="카페 DJ 세션"><time datetime="2026-12-07T09:00:00+09:00">'.encode()
+
+        previous = {"meetup": {
+            URL: {"lastmod": "2026-12-02", "event": None},
+            second_url: {"lastmod": "2026-12-01", "event": None},
+        }}
+        options = {"policy": {"sources": [source]}, "catalog": {"events": []}, "now": NOW, "fetch_public": download}
+        first = collect(**options, discovery_state=previous)
+        self.assertEqual(first["errors"], [])
+        self.assertEqual([row["sourceUrl"] for row in first["candidates"]], [URL])
+        self.assertEqual(first["fetched"][0]["details_fetched"], 1)
+        self.assertEqual(first["fetched"][0]["details_pending"], 1)
+
+        second = collect(**options, discovery_state=first["discovery_state"])
+        self.assertEqual({row["sourceUrl"] for row in second["candidates"]}, {URL, second_url})
+        self.assertEqual(second["fetched"][0]["details_fetched"], 1)
+        self.assertEqual(second["fetched"][0]["details_pending"], 0)
 
     def test_meetup_without_offset_is_not_cached_and_can_be_retried(self):
         entries = {URL: "2026-12-02"}
         html = b'<meta property="og:title" content="Morning Rave"><time datetime="2026-12-07T09:00:00">'
-        events, state, errors, fetched = meetup_rows(SITE, entries, {}, lambda *_: html, RAVE.search)
+        events, state, errors, fetched = meetup_rows(SITE, entries, {}, lambda *_: html, RAVE)
         self.assertEqual((events, state, fetched), ([], {}, 1))
         self.assertIn("UTC offset", errors[0]["error"])
 
         corrected = html.replace(b'09:00:00"', b'09:00:00+09:00"')
-        events, _, errors, fetched = meetup_rows(SITE, entries, state, lambda *_: corrected, RAVE.search)
+        events, _, errors, fetched = meetup_rows(SITE, entries, state, lambda *_: corrected, RAVE)
         self.assertEqual((fetched, errors), (1, []))
         self.assertEqual(events[0]["startsAt"], "2026-12-07T09:00:00+09:00")
+
+    def test_meetup_matcher_change_discards_stale_candidates_even_after_rate_limit(self):
+        html = b'<meta property="og:title" content="Morning Rave"><time datetime="2026-12-07T09:00:00+09:00">'
+        entries = {URL: "2026-12-02"}
+        _, old_state, _, _ = meetup_rows(SITE, entries, {}, lambda *_: html, RAVE)
+        narrowed = re.compile("coffee", re.I)
+
+        def rate_limited(url, *_):
+            raise HTTPError(url, 429, "Too Many Requests", None, None)
+
+        events, state, errors, fetched = meetup_rows(SITE, entries, old_state, rate_limited, narrowed)
+        self.assertEqual((events, state, fetched), ([], {}, 1))
+        self.assertIn("429", errors[0]["error"])
+        events, state, errors, fetched = meetup_rows(SITE, entries, old_state, lambda *_: html, narrowed)
+        self.assertEqual((events, errors, fetched), ([], [], 1))
+        self.assertIsNone(state[URL]["event"])
+        _, _, _, fetched = meetup_rows(SITE, entries, state, lambda *_: self.fail("refetched"), narrowed)
+        self.assertEqual(fetched, 0)
 
     def test_editorial_links_use_publish_date_window(self):
         recent = "https://example.org/p/recent"
