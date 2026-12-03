@@ -126,6 +126,8 @@ ul { list-style: none; padding: 0; }
 
 .directory { padding-block: 22px 68px; min-height: 390px; scroll-margin-top: 16px; }
 .directory-heading { margin-bottom: 20px; }
+.directory-title-row { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 18px; }
+.directory-title-row .guide-link { margin-block: 0; }
 .section-title { margin-bottom: 10px; font-size: clamp(30px, 3.5vw, 44px); font-weight: 850; letter-spacing: -.065em; line-height: 1.15; word-break: keep-all; }
 .weekend-note strong { color: var(--ink); }
 .view-tabs {
@@ -322,6 +324,23 @@ ul { list-style: none; padding: 0; }
 .info-page .primary-button { margin-block: 12px; }
 .event-page-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
 .event-page-nav .text-link { display: inline-flex; align-items: center; min-height: 44px; }
+.morning-schedule section + section, .public-event section { margin-top: 30px; }
+.morning-schedule h2, .public-event h2 { margin-bottom: 12px; }
+.schedule-list { display: grid; gap: 8px; }
+.schedule-list li + li { margin-top: 0; }
+.schedule-list h3 { font-size: clamp(19px, 3.8vw, 23px); line-height: 1.25; letter-spacing: -.035em; text-wrap: pretty; }
+.schedule-list time { color: var(--ink); font-weight: 700; }
+.schedule-location { color: var(--muted); font-size: 13px; }
+.public-event-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px; margin-bottom: 8px; }
+.public-event-meta .detail-area { margin: 0; padding: 0; }
+.public-event .section-title { text-wrap: pretty; }
+.public-event-source { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-block: 14px 0; }
+.public-event-source .primary-button, .public-event-source .detail-source-credit { margin: 0; }
+.public-event > .event-page-nav { margin-top: 26px; }
+.program-schedule { border-top: 1px solid var(--line); }
+.program-schedule li { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 8px; padding-block: 8px; border-bottom: 1px solid var(--line); font-size: 14px; }
+.program-schedule li + li { margin-top: 0; }
+.program-schedule span { color: var(--muted); font-variant-numeric: tabular-nums; }
 .admin-page { max-width: 990px; }
 .admin-trend, .admin-day { min-width: 0; padding: clamp(14px, 3vw, 24px); border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
 .admin-trend { margin-block: 20px 28px; }
