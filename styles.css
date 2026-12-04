@@ -6,6 +6,7 @@
   --line: #373a33;
   --ink: #f5f5ed;
   --muted: #b2b6aa;
+  --location: #c8d7ff;
   --lime: #d6ff3f;
   --lime-ink: #15190d;
   --warm: #f4c591;
@@ -240,7 +241,7 @@ ul { list-style: none; padding: 0; }
 .ticket-month, .ticket-weekday { font-size: 11px; letter-spacing: .025em; }
 .ticket-day { font-size: clamp(50px, 4.9vw, 70px); line-height: .92; letter-spacing: -.07em; }
 .event-card-content { padding: 15px 16px 5px; min-width: 0; display: flex; flex-direction: column; align-items: stretch; }
-.event-area { color: var(--muted); font-size: 12px; font-weight: 650; }
+.event-area { color: var(--location); font-size: 12px; font-weight: 650; }
 .favorite-button {
   display: inline-flex;
   align-items: center;
@@ -301,8 +302,18 @@ ul { list-style: none; padding: 0; }
 .empty-state h3 { font-size: 20px; font-weight: 800; }
 .empty-state p { margin-block: 8px 15px; color: var(--muted); font-size: 14px; }
 
-.first-rave { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; border-top: 1px solid var(--line); padding-block: 30px 42px; scroll-margin-top: 16px; }
-.first-rave p { color: var(--muted); line-height: 1.55; word-break: keep-all; }
+.first-rave { border-top: 1px solid var(--line); padding-block: 30px 42px; scroll-margin-top: 16px; }
+.first-rave-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+.first-rave-cards li {
+  padding: clamp(12px, 2vw, 20px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.first-rave-cards h3 { margin-bottom: 6px; font-size: clamp(15px, 1.6vw, 18px); font-weight: 800; line-height: 1.3; }
+.first-rave-cards p { color: var(--muted); font-size: 14px; line-height: 1.55; text-wrap: pretty; }
 .guide-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; font-size: 14px; }
 .static-event a { display: grid; gap: 5px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
 .static-event a:hover { border-color: var(--muted); }
@@ -323,7 +334,7 @@ ul { list-style: none; padding: 0; }
 .schedule-list li + li { margin-top: 0; }
 .schedule-list h3 { font-size: clamp(19px, 3.8vw, 23px); line-height: 1.25; letter-spacing: -.035em; text-wrap: pretty; }
 .schedule-list time { color: var(--ink); font-weight: 700; }
-.schedule-location { color: var(--muted); font-size: 13px; }
+.schedule-location { color: var(--location); font-size: 13px; }
 .public-event-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px; margin-bottom: 8px; }
 .public-event-meta .detail-area { margin: 0; padding: 0; }
 .public-event .section-title { text-wrap: pretty; }
@@ -449,6 +460,9 @@ ul { list-style: none; padding: 0; }
 }
 .toast:empty { visibility: hidden; }
 
+@media (min-width: 1000px) {
+  .first-rave-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 @media (max-width: 900px) {
   .wrap { width: calc(100% - 48px); }
   .hero-title { font-size: clamp(49px, 8vw, 70px); }
