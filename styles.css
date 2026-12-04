@@ -140,7 +140,7 @@ ul { list-style: none; padding: 0; }
 }
 .hero-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 52% 45%; opacity: 0; }
 .hero-image-running { object-position: 52% 53%; }
-.hero-image-coffee { object-position: 56% 55%; }
+.hero-image-coffee { object-position: 56% 62%; }
 .hero-image.is-active { opacity: 1; }
 .carousel-controls {
   position: absolute;
@@ -536,7 +536,7 @@ ul { list-style: none; padding: 0; }
       linear-gradient(0deg, #10121552, transparent 22%);
   }
   .hero-image { object-position: 50% 55%; }
-  .hero-image-coffee { object-position: 75% 48%; }
+  .hero-image-morning, .hero-image-coffee { object-position: 74% 55%; }
   .carousel-controls { inset: auto 12px 12px auto; }
   .directory { padding-block: 26px 42px; }
   .filter-bar { flex-direction: column; align-items: stretch; }
