@@ -49,6 +49,7 @@ function page({ title, description, path, body, type = "website", hasEventTiming
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
   <meta name="theme-color" content="#f4f7fa">
   <title>${label}</title>
   <meta name="description" content="${summary}">
@@ -235,7 +236,7 @@ if (!home.includes("<!-- catalog-links -->")) throw new Error("Home catalog link
 await mkdir(output, { recursive: true });
 await rm(join(output, "events"), { recursive: true, force: true });
 await Promise.all([
-  ...["app.js", "analytics.js", "events.js", "event-state.js", "public-schedule.js", "styles.css"]
+  ...["app.js", "analytics.js", "events.js", "event-state.js", "public-schedule.js", "styles.css", "favicon.ico"]
     .map(name => cp(join(root, name), join(output, name))),
   cp(join(root, "assets"), join(output, "assets"), { recursive: true }),
   writePage("/", home.replace("<!-- catalog-links -->", () => links)),

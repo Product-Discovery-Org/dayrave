@@ -90,6 +90,7 @@ function adminPage(date, today, dates, reports, selectedReport) {
 <html lang="ko"><head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
   <meta name="robots" content="noindex, nofollow">
   <title>유입 결산 | DAYRAVE 관리자</title>
   <link rel="stylesheet" href="/styles.css">
@@ -122,7 +123,7 @@ export default async function handler(req, res) {
   res.setHeader("X-Robots-Tag", "noindex, nofollow");
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Referrer-Policy", "no-referrer");
-  res.setHeader("Content-Security-Policy", "default-src 'none'; style-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
+  res.setHeader("Content-Security-Policy", "default-src 'none'; style-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'");
   if (req.method !== "GET") {
     res.setHeader("Allow", "GET");
     return res.status(405).send("Method not allowed");
