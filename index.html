@@ -53,17 +53,16 @@
 
     <section class="wrap directory" id="events" aria-labelledby="directory-title">
       <div class="directory-heading" id="weekend">
-        <h2 class="section-title" id="directory-title" tabindex="-1">행사 일정</h2>
-        <nav class="view-tabs" aria-label="행사 목록 선택">
-          <a href="#events" data-view="upcoming">다가오는 행사 <span class="view-count"></span></a>
-          <a href="#weekend" data-view="weekend">이번 주말 행사 <span class="view-count"></span></a>
-          <a href="#archive" data-view="archive">지난 행사 <span class="view-count"></span></a>
-          <a href="#saved" data-view="saved">저장한 행사 <span class="view-count"></span></a>
-        </nav>
-        <p class="directory-note" data-view-note="saved" hidden>저장한 행사는 이 브라우저에서 볼 수 있어요.</p>
-        <p class="directory-note weekend-note" data-view-note="weekend" hidden>
-          <strong id="weekend-dates"></strong>
-        </p>
+        <div class="directory-title-row">
+          <h2 class="section-title" id="directory-title" tabindex="-1">행사 일정</h2>
+          <nav class="directory-links" aria-label="행사 목록 이동">
+            <a href="#weekend" data-view="weekend" data-view-visible="upcoming">이번 주말</a>
+            <a href="#events" data-view="upcoming" data-view-visible="weekend archive saved" hidden>다가오는 행사</a>
+            <a href="#saved" data-view="saved" data-view-visible="upcoming weekend archive">저장함</a>
+          </nav>
+        </div>
+        <p class="directory-note" data-view-visible="saved" hidden>저장한 행사는 이 브라우저에서 볼 수 있어요.</p>
+        <p class="directory-note" data-view-visible="weekend" id="weekend-dates" hidden></p>
       </div>
       <div class="filter-bar">
         <div class="tag-filters" role="group" aria-label="행사 유형">
@@ -91,7 +90,10 @@
         <p id="empty-description"></p>
         <button class="secondary-button" id="empty-action" type="button"></button>
       </div>
-      <p class="directory-note directory-footnote" data-view-note="upcoming weekend">접수 상태와 변경 사항은 주최자 공고에서 확인해 주세요.</p>
+      <div class="directory-footer">
+        <p class="directory-note" data-view-visible="upcoming weekend">접수 상태와 변경 사항은 주최자 공고에서 확인해 주세요.</p>
+        <a class="directory-link" id="past-events-link" href="#archive" data-view="archive" hidden>지난 행사 보기</a>
+      </div>
       <noscript lang="ko">
         <p class="directory-note">필터와 저장함은 자바스크립트를 켜면 사용할 수 있어요.</p>
       </noscript>

@@ -31,8 +31,8 @@ const ui = {
   region: document.querySelector("#region"),
   search: document.querySelector("#search"),
   links: document.querySelectorAll("[data-view]"),
-  viewTabs: document.querySelectorAll(".view-tabs [data-view]"),
-  viewNotes: document.querySelectorAll("[data-view-note]"),
+  viewVisibility: document.querySelectorAll("[data-view-visible]"),
+  pastEventsLink: document.querySelector("#past-events-link"),
   weekendDates: document.querySelector("#weekend-dates"),
   controls: document.querySelectorAll("[data-category]"),
   empty: document.querySelector("#empty-state"),
@@ -268,7 +268,7 @@ function render({ animate = false } = {}) {
   if (currentView === "weekend") {
     const sunday = saturday + dayMs;
     const area = region === "all" ? "모든 지역" : region;
-    ui.weekendDates.textContent = `${area} · ${shortDateFormat.format(saturday)}~${shortDateFormat.format(sunday)}`;
+    ui.weekendDates.textContent = `이번 주말 · ${area} · ${shortDateFormat.format(saturday)}~${shortDateFormat.format(sunday)}`;
   }
   const result = eventsByView[currentView].filter(event => {
     if (category !== "all" && !event.tags.includes(category)) return false;
@@ -290,15 +290,9 @@ function render({ animate = false } = {}) {
   ui.count.textContent = `${views[currentView]} ${resultCount}`;
   ui.empty.hidden = result.length > 0;
   if (!result.length) setEmpty(hasFilters);
-  for (const link of ui.viewTabs) {
-    const view = link.dataset.view;
-    const active = view === currentView;
-    const count = view === "weekend" ? weekend.filter(event => event.region === weekendRegion).length : eventsByView[view].length;
-    link.querySelector(".view-count").textContent = active ? resultCount : `${amountFormat.format(count)}건`;
-    if (active) link.setAttribute("aria-current", "page");
-    else link.removeAttribute("aria-current");
-  }
-  for (const note of ui.viewNotes) note.hidden = !note.dataset.viewNote.split(" ").includes(currentView);
+  ui.heading.textContent = currentView === "archive" || currentView === "saved" ? views[currentView] : "행사 일정";
+  ui.pastEventsLink.hidden = currentView === "archive" || (!ui.empty.hidden && ui.emptyAction.dataset.target === "archive");
+  for (const item of ui.viewVisibility) item.hidden = !item.dataset.viewVisible.split(" ").includes(currentView);
   for (const control of ui.controls) control.setAttribute("aria-pressed", String(control.dataset.category === category));
 }
 
