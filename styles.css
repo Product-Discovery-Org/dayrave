@@ -547,7 +547,26 @@ ul { list-style: none; padding: 0; }
   .footer-inner { flex-direction: column; align-items: flex-start; gap: 14px; padding-block: 20px; }
 }
 @media (max-width: 650px) and (orientation: portrait) {
-  .hero-image-coffee { object-position: 54% 48%; }
+  .hero-art::before {
+    content: "";
+    position: absolute;
+    inset: -16px;
+    background: url("assets/coffee-rave.webp") center / cover;
+    filter: blur(16px) brightness(.7);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .hero-art:has(.hero-image-coffee.is-active)::before { opacity: 1; }
+  .hero-image-coffee {
+    inset: min(64%, calc(100% - 43vw)) auto auto -14%;
+    width: 128%;
+    height: auto;
+    transform: translateY(-50%);
+    mask-image: linear-gradient(transparent, #000 14% 88%, transparent);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-art::before { transition: opacity .6s ease; }
+  }
 }
 @media (pointer: coarse) {
   .tag-filters button, .select-box select, .search-box { min-height: 44px; }
