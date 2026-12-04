@@ -1,5 +1,5 @@
 globalThis.DAYRAVE_CATALOG = {
-  "lastReviewed": "2026-12-03",
+  "lastReviewed": "2026-12-04",
   "events": [
     {
       "id": "project120130-tinder-2026-12-05",
@@ -58,6 +58,32 @@ globalThis.DAYRAVE_CATALOG = {
       "sourceUrl": "https://www.instagram.com/p/DgE5sP8ktWX/",
       "supportUrl": "https://gaesoritv.beehiiv.com/p/seoul-weekend-update-dec-4-6",
       "checkedAt": "2026-12-02"
+    },
+    {
+      "id": "objktt-dj-quien-2026-12-06",
+      "title": "Objktt presents: DJ Quien",
+      "organizer": "Objktt Record Bar",
+      "region": "서울",
+      "district": "명동",
+      "venue": "Objktt Record Bar",
+      "address": "서울 중구 명동8가길 58 4층",
+      "startsAt": "2026-12-06T15:00:00+09:00",
+      "endsAt": "2026-12-06T18:00:00+09:00",
+      "tags": ["daytime-dj"],
+      "theme": "daytime",
+      "priceKrw": null,
+      "rules": "입장 방법과 요금은 행사장 안내에서 확인",
+      "description": "명동의 레코드 바에서 디제이 퀴엔이 소울과 펑크, 쿰비아를 오가는 오후 셋을 들려줘요.",
+      "program": [
+        { "time": "16:00–18:00", "label": "DJ Quien" }
+      ],
+      "registration": "unknown",
+      "note": "행사 일정은 15시부터, DJ Quien 셋은 16시부터로 공지됐어요.",
+      "sourceName": "Resident Advisor",
+      "sourceKind": "DJ Quien 행사 공고",
+      "sourceUrl": "https://ra.co/events/2599357",
+      "supportUrl": "https://objktt.kr/events",
+      "checkedAt": "2026-12-04"
     },
     {
       "id": "morning-garden-2026-12-13",

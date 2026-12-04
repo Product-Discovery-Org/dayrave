@@ -30,6 +30,12 @@ DAYTIME_EVENT = re.compile(
     r"(?:낮|데이\s*타임|카페)\s*(?:DJ\b|디제이)|\b(?:daytime|caf[eé])[\s-]+DJ\b",
     re.I,
 )
+SMCC_EVENT = re.compile(rf"{DAYTIME_EVENT.pattern}|모닝\s*콘|\bmorning[\s-]+con\b", re.I)
+DJ_PROGRAM = re.compile(
+    r"\bDJ[\s-]+(?:sets?|sessions?)\b|디제잉|(?:\bDJ|디제이)\s*(?:셋|세트|세션|공연|라이브)|"
+    r"\b(?:presents|invites)\s*:?\s*DJ\s+\w",
+    re.I,
+)
 LUMA_HOSTS = {"luma.com", "lu.ma"}
 LUMA_EVENT_LINK = re.compile(r"^Get up-to-date information at:\s*(https://\S+)", re.MULTILINE)
 
@@ -205,6 +211,15 @@ def calendar_date(value, end=False):
     raise ValueError("invalid calendar date")
 
 
+def is_daytime_candidate(title, starts_at):
+    explicit = bool(DAYTIME_EVENT.search(title))
+    if len(starts_at) == 10:
+        # Date-only records with explicit names still need their session time verified.
+        return explicit
+    hour = event_time(starts_at).astimezone(KST).hour
+    return 6 <= hour < 18 and (explicit or bool(DJ_PROGRAM.search(title)))
+
+
 def calendar_rows(calendar, source):
     components = calendar.walk("VEVENT")
     rows, errors = [], []
@@ -214,16 +229,19 @@ def calendar_rows(calendar, source):
         title = str(component.get("SUMMARY", "")).strip()
         is_linked = linked and str(component.get("UID")) == linked["uid"]
         matched_uid = matched_uid or bool(is_linked)
-        if not is_linked and (linked or not DAYTIME_EVENT.search(title)):
+        if not is_linked and (linked or not (DAYTIME_EVENT.search(title) or DJ_PROGRAM.search(title))):
             continue
         try:
+            starts_at = calendar_date(component.decoded("DTSTART"))
+            if not is_linked and not is_daytime_candidate(title, starts_at):
+                continue
             source_url = str(component.get("URL", ""))
             if not source_url:
                 # Luma exports the event detail URL in a standard description header.
                 link = LUMA_EVENT_LINK.search(str(component.get("DESCRIPTION", "")))
                 if link and urlsplit(link[1]).hostname in LUMA_HOSTS:
                     source_url = link[1]
-            row = {"title": title, "sourceUrl": source_url, "startsAt": calendar_date(component.decoded("DTSTART"))}
+            row = {"title": title, "sourceUrl": source_url, "startsAt": starts_at}
             if "DTEND" in component:
                 row["endsAt"] = calendar_date(component.decoded("DTEND"), end=True)
             if str(component.get("STATUS", "")).upper() == "CANCELLED":
@@ -375,7 +393,7 @@ def collect(policy, catalog, now, observations=None, fetch=load_feed, fetch_cale
             elif source["mode"] == "public-meetup-sitemap":
                 entries = sitemap_entries(source, fetch_public)
                 rows, state, page_errors, requested = meetup_rows(
-                    source, entries, discovery_state.get(source_id, {}), fetch_public, DAYTIME_EVENT)
+                    source, entries, discovery_state.get(source_id, {}), fetch_public, SMCC_EVENT)
                 discovery_state[source_id] = state
                 errors.extend(page_errors)
                 page_sources.add(source_id)
@@ -401,7 +419,7 @@ def collect(policy, catalog, now, observations=None, fetch=load_feed, fetch_cale
                                 "recent_posts": len(notices), "publicPage": source["url"]})
                 continue
             elif source["mode"] == "public-weekly-list":
-                rows, row_count = localbody_rows(source, fetch_public, DAYTIME_EVENT.search, KST)
+                rows, row_count = localbody_rows(source, fetch_public, is_daytime_candidate, KST)
                 page_sources.add(source_id)
             else:
                 raise ValueError("unknown source mode")

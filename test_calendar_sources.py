@@ -67,6 +67,23 @@ class CalendarSourcesTest(unittest.TestCase):
         self.assertEqual(results["calendar_matches"], [])
         self.assertEqual(results["candidates"], [])
 
+    def test_program_titles_need_a_daytime_start_in_korea(self):
+        cases = (
+            ("Objktt presents: Dj Quien", "DTSTART:20261206T060000Z", True),
+            ("Coffee & DJ Set", "DTSTART:20261205T210000Z", True),
+            ("원두 시음과 DJ 공연", "DTSTART:20261206T060000Z", True),
+            ("Coffee & DJ Set", "DTSTART:20261205T205900Z", False),
+            ("Coffee & DJ Set", "DTSTART:20261206T090000Z", False),
+            ("Coffee & DJ Set", "DTSTART;VALUE=DATE:20261206", False),
+            ("Indie Band Live", "DTSTART:20261206T050000Z", False),
+        )
+        for title, start, expected in cases:
+            with self.subTest(title=title, start=start):
+                payload = calendar("UID:fixture", f"SUMMARY:{title}", start, "URL:https://example.org/dj")
+                results = self.collect(payload)
+                self.assertEqual(results["errors"], [])
+                self.assertEqual(bool(results["candidates"]), expected)
+
     def test_dj_sessions_with_explicit_daytime_or_cafe_titles_are_review_candidates(self):
         for title in ("낮 DJ 스테이지", "카페 디제이 셋", "Daytime DJ Stage", "Café DJ Session", "Night DJ"):
             with self.subTest(title=title):

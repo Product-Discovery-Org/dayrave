@@ -6,7 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from urllib.error import HTTPError
 
-from catalog_tool import ROOT, audit, collect, read_catalog, read_discovery_state
+from catalog_tool import ROOT, audit, collect, is_daytime_candidate, read_catalog, read_discovery_state
 from discovery_sources import localbody_rows, meetup_rows, newsletter_notices, sitemap_entries
 
 
@@ -160,10 +160,48 @@ class DiscoverySourcesTest(unittest.TestCase):
         html = '''<time datetime="2026-12-05"></time>
         <article class="ev-row"><a class="ev-title-link" href="/en/events/d4866a4a-30f4-40b7-bbad-bd0d2535da5e">
         <h3>Morning Rave</h3></a><p class="ev-meta">09:00 – 11:30 · Free</p></article>'''.encode()
-        rows, scanned = localbody_rows(SITE, lambda *_: html, RAVE.search, NOW.tzinfo)
+        rows, scanned = localbody_rows(SITE, lambda *_: html, is_daytime_candidate, NOW.tzinfo)
         self.assertEqual(scanned, 1)
         self.assertEqual(rows[0]["startsAt"], "2026-12-05T09:00:00+09:00")
         self.assertEqual(rows[0]["endsAt"], "2026-12-05T11:30:00+09:00")
+
+    def test_weekly_listing_distinguishes_dj_programs_and_live_bands(self):
+        rows = (
+            ("Objktt presents: Dj Quien", "15:00"),
+            ("DJ Set", "22:00"),
+            ("Indie Band Live", "14:00"),
+        )
+        html = '<time datetime="2026-12-06"></time>' + "".join(
+            f'<article class="ev-row"><a class="ev-title-link" href="/en/events/00000000-0000-0000-0000-{i:012d}">'
+            f'{title}</a><p class="ev-meta">{clock}</p></article>'
+            for i, (title, clock) in enumerate(rows)
+        )
+        candidates, scanned = localbody_rows(SITE, lambda *_: html.encode(), is_daytime_candidate, NOW.tzinfo)
+        self.assertEqual(scanned, 3)
+        self.assertEqual([row["title"] for row in candidates], ["Objktt presents: Dj Quien"])
+
+    def test_known_weekly_event_remains_linked_if_its_title_changes(self):
+        path = "/en/events/d4866a4a-30f4-40b7-bbad-bd0d2535da5e"
+        source = {**SITE, "eventAliases": {path: "known"}}
+        html = f'<time datetime="2026-12-05"></time><article class="ev-row"><a class="ev-title-link" href="{path}">Updated title</a><p class="ev-meta">22:00</p></article>'.encode()
+        rows, _ = localbody_rows(source, lambda *_: html, is_daytime_candidate, NOW.tzinfo)
+        self.assertEqual(rows[0]["eventId"], "known")
+
+    def test_smcc_morning_con_is_reviewed_without_generic_breakfast_parties(self):
+        source = {**SITE, "mode": "public-meetup-sitemap", "permission": "fixture",
+                  "publicPage": SITE["url"], "maxDetailPages": 2}
+        breakfast = "https://example.org/events/breakfast-party"
+        sitemap = f"""<urlset><url><loc>{URL}</loc></url><url><loc>{breakfast}</loc></url></urlset>""".encode()
+
+        def download(url, *_):
+            if url == source["url"]:
+                return sitemap
+            title = "MORNING-CON KIDS" if url == URL else "BREAKFAST PARTY"
+            return f'<meta property="og:title" content="{title} | SMCC"><time datetime="2026-12-07T10:00:00+09:00">'.encode()
+
+        results = collect({"sources": [source]}, {"events": []}, NOW, fetch_public=download)
+        self.assertEqual(results["errors"], [])
+        self.assertEqual([row["title"] for row in results["candidates"]], ["MORNING-CON KIDS"])
 
     def test_new_events_outside_lookahead_do_not_become_candidates(self):
         observations = {"events": [
@@ -198,7 +236,7 @@ class DiscoverySourcesTest(unittest.TestCase):
         event["sourceAliases"] = [GARDEN_TINDER_URL]
         duplicate = {**event, "id": "duplicate-garden", "sourceUrl": GARDEN_TINDER_URL,
                      "sourceAliases": []}
-        catalog["events"].append(duplicate)
+        catalog["events"] = [event, duplicate]
         with self.assertRaisesRegex(ValueError, "duplicate link and date"):
             audit(catalog, NOW + timedelta(days=1))
         with self.assertRaisesRegex(ValueError, "duplicate link and date"):
