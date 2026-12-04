@@ -49,7 +49,7 @@ function page({ title, description, path, body, type = "website", hasEventTiming
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#121311">
+  <meta name="theme-color" content="#191b1e">
   <title>${label}</title>
   <meta name="description" content="${summary}">
   <link rel="canonical" href="${canonical}">
