@@ -33,8 +33,14 @@
         <a class="primary-button" href="#weekend" data-view="weekend">이번 주말 행사 보기</a>
       </div>
       <div class="hero-art" id="hero-carousel" role="group" aria-label="레이브 사진">
-        <img class="hero-image is-active" src="assets/daytime-rave.webp" alt="햇살이 들어오는 카페에서 DJ 음악에 맞춰 춤추는 사람들" fetchpriority="high" width="1536" height="1024">
-        <img class="hero-image hero-image-running" src="assets/running-rave.webp" alt="서울 강변의 DJ 부스 옆을 달리는 러닝 모임" aria-hidden="true" fetchpriority="low" width="1536" height="1024">
+        <picture>
+          <source media="(max-width: 650px) and (orientation: portrait)" srcset="assets/daytime-rave-mobile.webp">
+          <img class="hero-image is-active" src="assets/daytime-rave.webp" alt="햇살이 들어오는 카페에서 DJ 음악에 맞춰 춤추는 사람들" fetchpriority="high" width="1536" height="1024">
+        </picture>
+        <picture>
+          <source media="(max-width: 650px) and (orientation: portrait)" srcset="assets/running-rave-mobile.webp">
+          <img class="hero-image hero-image-running" src="assets/running-rave.webp" alt="서울 강변의 DJ 부스 옆을 달리는 러닝 모임" aria-hidden="true" fetchpriority="low" width="1536" height="1024">
+        </picture>
         <img class="hero-image hero-image-coffee" src="assets/coffee-rave.webp" alt="커피가 놓인 카페 바에서 레코드를 트는 DJ" aria-hidden="true" fetchpriority="low" width="1536" height="1024">
         <div class="carousel-controls" hidden>
           <button class="carousel-toggle" type="button" aria-label="사진 자동 전환 멈추기"><span aria-hidden="true"></span></button>

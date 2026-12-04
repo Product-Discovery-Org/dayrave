@@ -517,17 +517,18 @@ ul { list-style: none; padding: 0; }
   .wrap { width: calc(100% - 32px); }
   :root { --header-height: 63px; }
   .wordmark { font-size: 23px; }
-  .hero { align-items: end; }
-  .hero-copy { padding: 28px 4px 32px; }
+  .hero { align-items: start; }
+  .hero-copy { padding: clamp(44px, 10svh, 88px) 4px 64px; }
   .hero-title { font-size: clamp(43px, 12vw, 72px); }
   .hero-description { margin-block: 12px 17px; font-size: 15px; }
   .hero-art::after {
-    background: linear-gradient(180deg, #10121528 0%, transparent 22%, #10121538 43%, #101215db 68%, #101215fc 100%);
+    background:
+      linear-gradient(180deg, #10121591, #101215d1 21%, #101215b3 38%, #10121538 56%, transparent 70%),
+      linear-gradient(0deg, #10121552, transparent 22%);
   }
-  .hero-image { object-position: 63% 50%; }
-  .hero-image-running { object-position: 61% 44%; }
+  .hero-image { object-position: 50% 55%; }
   .hero-image-coffee { object-position: 75% 48%; }
-  .carousel-controls { inset: 10px 10px auto auto; }
+  .carousel-controls { inset: auto 12px 12px auto; }
   .directory { padding-block: 26px 42px; }
   .view-tabs { justify-content: space-between; gap: 4px; }
   .view-tabs a { gap: 4px; padding-inline: 0; font-size: clamp(13px, 3.6vw, 15px); }
