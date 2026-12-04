@@ -220,7 +220,7 @@ def is_daytime_candidate(title, starts_at):
     return 6 <= hour < 18 and (explicit or bool(DJ_PROGRAM.search(title)))
 
 
-def calendar_rows(calendar, source):
+def calendar_rows(calendar, source, published):
     components = calendar.walk("VEVENT")
     rows, errors = [], []
     linked = source.get("linkedEvent")
@@ -233,14 +233,19 @@ def calendar_rows(calendar, source):
             continue
         try:
             starts_at = calendar_date(component.decoded("DTSTART"))
-            if not is_linked and not is_daytime_candidate(title, starts_at):
-                continue
             source_url = str(component.get("URL", ""))
             if not source_url:
                 # Luma exports the event detail URL in a standard description header.
                 link = LUMA_EVENT_LINK.search(str(component.get("DESCRIPTION", "")))
                 if link and urlsplit(link[1]).hostname in LUMA_HOSTS:
                     source_url = link[1]
+            if not is_linked:
+                try:
+                    existing = (canonical_url(source_url), event_time(starts_at)) in published
+                except ValueError:
+                    existing = False
+                if not existing and not is_daytime_candidate(title, starts_at):
+                    continue
             row = {"title": title, "sourceUrl": source_url, "startsAt": starts_at}
             if "DTEND" in component:
                 row["endsAt"] = calendar_date(component.decoded("DTEND"), end=True)
@@ -286,9 +291,7 @@ def public_festival_rows(fetch, now):
     return candidates, total
 
 
-def review_rows(sources, catalog, now, observed_sources, lookahead_days):
-    published = index_event_sources(catalog["events"])
-    by_id = {event["id"]: event for event in catalog["events"]}
+def review_rows(sources, published, by_id, now, observed_sources, lookahead_days):
     comparable = {"startsAt", "endsAt", "deadline"}
     seen = set()
     last_day = now.astimezone(KST).date() + timedelta(days=lookahead_days)
@@ -361,6 +364,7 @@ def collect(policy, catalog, now, observations=None, fetch=load_feed, fetch_cale
     discovery_leads = []
     discovery_state = dict(discovery_state or {})
     events_by_id = {event["id"]: event for event in catalog["events"]}
+    published = index_event_sources(catalog["events"])
     if observations is not None:
         if not isinstance(observations["events"], list):
             raise ValueError("expected events array in observations")
@@ -387,7 +391,7 @@ def collect(policy, catalog, now, observations=None, fetch=load_feed, fetch_cale
                         ended_watches.append(source_id)
                         continue
                 calendar = fetch_calendar(source["url"])
-                rows, calendar_errors, row_count = calendar_rows(calendar, source)
+                rows, calendar_errors, row_count = calendar_rows(calendar, source, published)
                 errors.extend(calendar_errors)
                 calendar_sources.add(source_id)
             elif source["mode"] == "public-meetup-sitemap":
@@ -430,7 +434,8 @@ def collect(policy, catalog, now, observations=None, fetch=load_feed, fetch_cale
             fetched.append(stats)
         except (OSError, KeyError, TypeError, ValueError, ImportError, ParseError) as error:
             errors.append({"source": source_id, "error": str(error)})
-    candidates, row_errors, observed = review_rows(sources, catalog, now, calendar_sources | page_sources, lookahead_days)
+    candidates, row_errors, observed = review_rows(
+        sources, published, events_by_id, now, calendar_sources | page_sources, lookahead_days)
     return {"checked_at": now.isoformat(), "fetched": fetched, "skipped_manual": skipped,
             "lookahead_days": lookahead_days, "notice_lookback_hours": notice_lookback_hours,
             "skipped_ended_watches": ended_watches, "calendar_matches": [row for row in observed if row["source"] in calendar_sources],

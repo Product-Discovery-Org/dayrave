@@ -192,16 +192,19 @@ def localbody_rows(source, download, is_candidate, timezone):
         href = entry.get("href", "")
         if not title or not re.fullmatch(r"/en/events/[a-f0-9-]{36}", href):
             continue
-        day = date.fromisoformat(entry["day"])
         clock = TIME_RANGE.search(entry["timing"])
         url = urljoin(source["url"], href)
-        row = {"title": title, "sourceUrl": url, "startsAt": day.isoformat()}
-        if clock:
-            start = datetime.combine(day, time.fromisoformat(clock[1]), timezone)
-            row["startsAt"] = start.isoformat()
-            if clock[2]:
-                end = datetime.combine(day, time.fromisoformat(clock[2]), timezone)
-                row["endsAt"] = (end if end > start else end + timedelta(days=1)).isoformat()
+        try:
+            day = date.fromisoformat(entry["day"])
+            row = {"title": title, "sourceUrl": url, "startsAt": day.isoformat()}
+            if clock:
+                start = datetime.combine(day, time.fromisoformat(clock[1]), timezone)
+                row["startsAt"] = start.isoformat()
+                if clock[2]:
+                    end = datetime.combine(day, time.fromisoformat(clock[2]), timezone)
+                    row["endsAt"] = (end if end > start else end + timedelta(days=1)).isoformat()
+        except (ValueError, OverflowError):
+            continue
         existing_id = source.get("eventAliases", {}).get(href)
         if existing_id:
             row["eventId"] = existing_id

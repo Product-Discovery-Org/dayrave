@@ -187,6 +187,25 @@ class DiscoverySourcesTest(unittest.TestCase):
         rows, _ = localbody_rows(source, lambda *_: html, is_daytime_candidate, NOW.tzinfo)
         self.assertEqual(rows[0]["eventId"], "known")
 
+    def test_weekly_listing_keeps_other_events_when_a_date_or_time_is_invalid(self):
+        source = {**SITE, "mode": "public-weekly-list", "permission": "fixture"}
+        entries = (
+            ("2026-12-06", "Objktt presents: DJ Quien", "15:00"),
+            ("2026-12-06", "Indie Band Live", "24:00"),
+            ("2026-12-99", "Morning Rave", "10:00"),
+            ("2026-12-06", "DJ Set", "12:00"),
+        )
+        html = "".join(
+            f'<time datetime="{day}"></time><article class="ev-row">'
+            f'<a class="ev-title-link" href="/en/events/00000000-0000-0000-0000-{i:012d}">{title}</a>'
+            f'<p class="ev-meta">{clock}</p></article>'
+            for i, (day, title, clock) in enumerate(entries)
+        )
+        result = collect({"sources": [source]}, {"events": []}, NOW, fetch_public=lambda *_: html.encode())
+        self.assertEqual(result["errors"], [])
+        self.assertEqual(result["fetched"][0]["scanned_rows"], 4)
+        self.assertEqual([row["title"] for row in result["candidates"]], [entries[0][1], entries[3][1]])
+
     def test_smcc_morning_con_is_reviewed_without_generic_breakfast_parties(self):
         source = {**SITE, "mode": "public-meetup-sitemap", "permission": "fixture",
                   "publicPage": SITE["url"], "maxDetailPages": 2}
