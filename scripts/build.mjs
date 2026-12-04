@@ -68,6 +68,7 @@ function page({ title, description, path, body, type = "website", hasEventTiming
   <header class="site-header">
     <div class="wrap header-inner">
       <a class="wordmark" href="/" aria-label="DAYRAVE 처음으로">
+        <img class="wordmark-mark" src="/assets/dayrave-mark.png" alt="" width="32" height="32">
         DAYRAVE.
       </a>
       <a class="text-link" href="/#events">행사 목록</a>

@@ -96,7 +96,7 @@ function adminPage(date, today, dates, reports, selectedReport) {
   <link rel="stylesheet" href="/styles.css">
 </head><body class="dark-surface">
   <header class="site-header"><div class="wrap header-inner">
-    <a class="wordmark" href="/">DAYRAVE.</a>
+    <a class="wordmark" href="/" aria-label="DAYRAVE 처음으로"><img class="wordmark-mark" src="/assets/dayrave-mark.png" alt="" width="32" height="32">DAYRAVE.</a>
     <a class="text-link" href="/">사이트 홈</a>
   </div></header>
   <main class="wrap info-page admin-page">

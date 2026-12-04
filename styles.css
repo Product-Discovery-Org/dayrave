@@ -73,6 +73,9 @@ ul { list-style: none; padding: 0; }
   line-height: 1;
 }
 
+.site-header .wordmark { display: inline-flex; align-items: center; gap: 5px; }
+.wordmark-mark { flex: none; }
+
 .hero {
   position: relative;
   isolation: isolate;
