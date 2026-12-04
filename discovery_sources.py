@@ -186,7 +186,7 @@ def localbody_rows(source, download, is_candidate, timezone):
     parser.feed(download(source["url"], "text/html", 1_500_000).decode("utf-8"))
     if not parser.entries:
         raise ValueError("public weekly event list is missing")
-    rows = []
+    rows, errors = [], []
     for entry in parser.entries:
         title = entry["title"].strip()
         href = entry.get("href", "")
@@ -194,7 +194,10 @@ def localbody_rows(source, download, is_candidate, timezone):
             continue
         clock = TIME_RANGE.search(entry["timing"])
         url = urljoin(source["url"], href)
+        existing_id = source.get("eventAliases", {}).get(href)
         try:
+            if existing_id and not clock:
+                raise ValueError("tracked weekly event start time is missing")
             day = date.fromisoformat(entry["day"])
             row = {"title": title, "sourceUrl": url, "startsAt": day.isoformat()}
             if clock:
@@ -203,14 +206,14 @@ def localbody_rows(source, download, is_candidate, timezone):
                 if clock[2]:
                     end = datetime.combine(day, time.fromisoformat(clock[2]), timezone)
                     row["endsAt"] = (end if end > start else end + timedelta(days=1)).isoformat()
-        except (ValueError, OverflowError):
+        except (ValueError, OverflowError) as error:
+            if existing_id:
+                errors.append({"source": source["id"], "sourceUrl": url,
+                               "eventId": existing_id, "error": f"invalid tracked weekly event timing: {error}"})
             continue
-        existing_id = source.get("eventAliases", {}).get(href)
         if existing_id:
             row["eventId"] = existing_id
-            if not clock:
-                continue
         elif not is_candidate(title, row["startsAt"]):
             continue
         rows.append(row)
-    return rows, len(parser.entries)
+    return rows, errors, len(parser.entries)

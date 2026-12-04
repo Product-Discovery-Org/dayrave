@@ -423,7 +423,8 @@ def collect(policy, catalog, now, observations=None, fetch=load_feed, fetch_cale
                                 "recent_posts": len(notices), "publicPage": source["url"]})
                 continue
             elif source["mode"] == "public-weekly-list":
-                rows, row_count = localbody_rows(source, fetch_public, is_daytime_candidate, KST)
+                rows, weekly_errors, row_count = localbody_rows(source, fetch_public, is_daytime_candidate, KST)
+                errors.extend(weekly_errors)
                 page_sources.add(source_id)
             else:
                 raise ValueError("unknown source mode")

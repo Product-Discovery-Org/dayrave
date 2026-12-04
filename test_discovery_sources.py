@@ -83,21 +83,29 @@ class DiscoverySourcesTest(unittest.TestCase):
 
     def test_meetup_matcher_change_discards_stale_candidates_even_after_rate_limit(self):
         html = b'<meta property="og:title" content="Morning Rave"><time datetime="2026-12-07T09:00:00+09:00">'
-        entries = {URL: "2026-12-02"}
+        later = "https://example.org/events/later"
+        entries = {URL: "2026-12-02", later: "2026-12-01"}
         _, old_state, _, _ = meetup_rows(SITE, entries, {}, lambda *_: html, RAVE)
         narrowed = re.compile("coffee", re.I)
 
         def rate_limited(url, *_):
+            self.assertEqual(url, URL)
             raise HTTPError(url, 429, "Too Many Requests", None, None)
 
         events, state, errors, fetched = meetup_rows(SITE, entries, old_state, rate_limited, narrowed)
         self.assertEqual((events, state, fetched), ([], {}, 1))
+        self.assertEqual(errors[0]["sourceUrl"], URL)
         self.assertIn("429", errors[0]["error"])
         events, state, errors, fetched = meetup_rows(SITE, entries, old_state, lambda *_: html, narrowed)
         self.assertEqual((events, errors, fetched), ([], [], 1))
         self.assertIsNone(state[URL]["event"])
-        _, _, _, fetched = meetup_rows(SITE, entries, state, lambda *_: self.fail("refetched"), narrowed)
-        self.assertEqual(fetched, 0)
+
+        def resume(url, *_):
+            self.assertEqual(url, later)
+            return html
+
+        _, state, errors, fetched = meetup_rows(SITE, entries, state, resume, narrowed)
+        self.assertEqual((set(state), errors, fetched), ({URL, later}, [], 1))
 
     def test_editorial_links_use_publish_date_window(self):
         recent = "https://example.org/p/recent"
@@ -160,7 +168,8 @@ class DiscoverySourcesTest(unittest.TestCase):
         html = '''<time datetime="2026-12-05"></time>
         <article class="ev-row"><a class="ev-title-link" href="/en/events/d4866a4a-30f4-40b7-bbad-bd0d2535da5e">
         <h3>Morning Rave</h3></a><p class="ev-meta">09:00 – 11:30 · Free</p></article>'''.encode()
-        rows, scanned = localbody_rows(SITE, lambda *_: html, is_daytime_candidate, NOW.tzinfo)
+        rows, errors, scanned = localbody_rows(SITE, lambda *_: html, is_daytime_candidate, NOW.tzinfo)
+        self.assertEqual(errors, [])
         self.assertEqual(scanned, 1)
         self.assertEqual(rows[0]["startsAt"], "2026-12-05T09:00:00+09:00")
         self.assertEqual(rows[0]["endsAt"], "2026-12-05T11:30:00+09:00")
@@ -176,7 +185,8 @@ class DiscoverySourcesTest(unittest.TestCase):
             f'{title}</a><p class="ev-meta">{clock}</p></article>'
             for i, (title, clock) in enumerate(rows)
         )
-        candidates, scanned = localbody_rows(SITE, lambda *_: html.encode(), is_daytime_candidate, NOW.tzinfo)
+        candidates, errors, scanned = localbody_rows(SITE, lambda *_: html.encode(), is_daytime_candidate, NOW.tzinfo)
+        self.assertEqual(errors, [])
         self.assertEqual(scanned, 3)
         self.assertEqual([row["title"] for row in candidates], ["Objktt presents: Dj Quien"])
 
@@ -184,11 +194,14 @@ class DiscoverySourcesTest(unittest.TestCase):
         path = "/en/events/d4866a4a-30f4-40b7-bbad-bd0d2535da5e"
         source = {**SITE, "eventAliases": {path: "known"}}
         html = f'<time datetime="2026-12-05"></time><article class="ev-row"><a class="ev-title-link" href="{path}">Updated title</a><p class="ev-meta">22:00</p></article>'.encode()
-        rows, _ = localbody_rows(source, lambda *_: html, is_daytime_candidate, NOW.tzinfo)
+        rows, errors, _ = localbody_rows(source, lambda *_: html, is_daytime_candidate, NOW.tzinfo)
+        self.assertEqual(errors, [])
         self.assertEqual(rows[0]["eventId"], "known")
 
     def test_weekly_listing_keeps_other_events_when_a_date_or_time_is_invalid(self):
         source = {**SITE, "mode": "public-weekly-list", "permission": "fixture"}
+        tracked = "/en/events/00000000-0000-0000-0000-000000000002"
+        source["eventAliases"] = {tracked: "known"}
         entries = (
             ("2026-12-06", "Objktt presents: DJ Quien", "15:00"),
             ("2026-12-06", "Indie Band Live", "24:00"),
@@ -202,7 +215,10 @@ class DiscoverySourcesTest(unittest.TestCase):
             for i, (day, title, clock) in enumerate(entries)
         )
         result = collect({"sources": [source]}, {"events": []}, NOW, fetch_public=lambda *_: html.encode())
-        self.assertEqual(result["errors"], [])
+        error, = result["errors"]
+        self.assertEqual(error["eventId"], "known")
+        self.assertEqual(error["sourceUrl"], "https://example.org" + tracked)
+        self.assertIn("invalid tracked weekly event timing", error["error"])
         self.assertEqual(result["fetched"][0]["scanned_rows"], 4)
         self.assertEqual([row["title"] for row in result["candidates"]], [entries[0][1], entries[3][1]])
 
