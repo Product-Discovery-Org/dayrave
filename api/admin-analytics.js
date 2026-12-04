@@ -93,9 +93,9 @@ function adminPage(date, today, dates, reports, selectedReport) {
   <meta name="robots" content="noindex, nofollow">
   <title>유입 결산 | DAYRAVE 관리자</title>
   <link rel="stylesheet" href="/styles.css">
-</head><body>
+</head><body class="dark-surface">
   <header class="site-header"><div class="wrap header-inner">
-    <a class="wordmark" href="/">DAYRAVE<span class="wordmark-period">.</span></a>
+    <a class="wordmark" href="/">DAYRAVE.</a>
     <a class="text-link" href="/">사이트 홈</a>
   </div></header>
   <main class="wrap info-page admin-page">

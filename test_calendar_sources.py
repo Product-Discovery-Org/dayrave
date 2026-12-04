@@ -34,6 +34,23 @@ class CalendarSourcesTest(unittest.TestCase):
         self.assertTrue(match["ended"])
         self.assertEqual(match["catalogEventId"], existing["id"])
 
+    def test_early_cancellation_updates_an_existing_event_but_is_not_a_new_candidate(self):
+        known = {"id": "early-rave", "sourceUrl": "https://example.org/event", "registration": "announced",
+                 "sourceAliases": ["https://luma.com/early"], "startsAt": "2026-12-05T05:30:00+09:00"}
+        payload = calendar("UID:early", "SUMMARY:Morning Rave", "DTSTART:20261204T203000Z",
+                           "DESCRIPTION:Get up-to-date information at: https://lu.ma/early?locale=ko",
+                           "STATUS:CANCELLED")
+        updated = self.collect(payload, [known])
+        self.assertEqual(updated["errors"], [])
+        change, = updated["candidates"]
+        self.assertEqual((change["action"], change["eventId"]), ("review_update", known["id"]))
+        self.assertEqual(change["changes"], {"registration": {"from": "announced", "to": "cancelled"}})
+
+        unmatched = self.collect(payload, [{**known, "startsAt": "2026-12-05T05:45:00+09:00"}])
+        self.assertEqual(unmatched["errors"], [])
+        self.assertEqual(unmatched["candidates"], [])
+        self.assertEqual(unmatched["calendar_matches"], [])
+
     def test_all_day_event_preserves_last_day_and_discovery(self):
         payload = calendar("UID:fixture", "SUMMARY:Run & Rave", "DTSTART;VALUE=DATE:20261203",
                            "DTEND;VALUE=DATE:20261204", "URL:https://example.org/run-rave")
@@ -66,6 +83,23 @@ class CalendarSourcesTest(unittest.TestCase):
         self.assertEqual(results["fetched"][0]["scanned_rows"], 1)
         self.assertEqual(results["calendar_matches"], [])
         self.assertEqual(results["candidates"], [])
+
+    def test_program_titles_need_a_daytime_start_in_korea(self):
+        cases = (
+            ("Objktt presents: Dj Quien", "DTSTART:20261206T060000Z", True),
+            ("Coffee & DJ Set", "DTSTART:20261205T210000Z", True),
+            ("원두 시음과 DJ 공연", "DTSTART:20261206T060000Z", True),
+            ("Coffee & DJ Set", "DTSTART:20261205T205900Z", False),
+            ("Coffee & DJ Set", "DTSTART:20261206T090000Z", False),
+            ("Coffee & DJ Set", "DTSTART;VALUE=DATE:20261206", False),
+            ("Indie Band Live", "DTSTART:20261206T050000Z", False),
+        )
+        for title, start, expected in cases:
+            with self.subTest(title=title, start=start):
+                payload = calendar("UID:fixture", f"SUMMARY:{title}", start, "URL:https://example.org/dj")
+                results = self.collect(payload)
+                self.assertEqual(results["errors"], [])
+                self.assertEqual(bool(results["candidates"]), expected)
 
     def test_dj_sessions_with_explicit_daytime_or_cafe_titles_are_review_candidates(self):
         for title in ("낮 DJ 스테이지", "카페 디제이 셋", "Daytime DJ Stage", "Café DJ Session", "Night DJ"):

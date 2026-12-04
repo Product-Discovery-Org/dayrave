@@ -12,6 +12,7 @@ const tags = {
 const views = { upcoming: "다가오는 행사", weekend: "이번 주말 행사", archive: "지난 행사", saved: "저장한 행사" };
 const hashes = { upcoming: "#events", weekend: "#weekend", archive: "#archive", saved: "#saved" };
 const regionOrder = ["서울", "경기", "인천", "부산", "대전", "대구", "광주", "전북", "제주"];
+const weekendRegion = "서울";
 const kst = "Asia/Seoul";
 const kstOffsetMs = 9 * 60 * 60 * 1000;
 const dateFormat = new Intl.DateTimeFormat("ko-KR", { timeZone: kst, month: "long", day: "numeric", weekday: "long" });
@@ -30,8 +31,8 @@ const ui = {
   region: document.querySelector("#region"),
   search: document.querySelector("#search"),
   links: document.querySelectorAll("[data-view]"),
-  viewTabs: document.querySelectorAll(".view-tabs [data-view]"),
-  viewNotes: document.querySelectorAll("[data-view-note]"),
+  viewVisibility: document.querySelectorAll("[data-view-visible]"),
+  pastEventsLink: document.querySelector("#past-events-link"),
   weekendDates: document.querySelector("#weekend-dates"),
   controls: document.querySelectorAll("[data-category]"),
   empty: document.querySelector("#empty-state"),
@@ -234,7 +235,7 @@ function eventCard(event, now) {
 function setEmpty(hasFilters) {
   ui.emptyTitle.textContent = hasFilters ? "조건에 맞는 행사가 없어요" : {
     upcoming: "확인된 다음 일정이 없어요",
-    weekend: "이번 주말에 확인된 행사가 없어요",
+    weekend: ui.region.value === weekendRegion ? "이번 주말 서울에서 확인된 행사가 없어요" : "이번 주말에 확인된 행사가 없어요",
     archive: "지난 행사 기록이 없어요",
     saved: "아직 저장한 행사가 없어요",
   }[currentView];
@@ -253,7 +254,7 @@ function render({ animate = false } = {}) {
   const now = Date.now();
   const region = ui.region.value;
   const query = ui.search.value.trim().toLocaleLowerCase("ko-KR");
-  const hasFilters = category !== "all" || region !== "all" || Boolean(query);
+  const hasFilters = category !== "all" || (region !== "all" && region !== defaultRegion(currentView)) || Boolean(query);
   const saturday = weekendStart(now);
   const monday = saturday + 2 * dayMs;
   const upcoming = [];
@@ -266,7 +267,8 @@ function render({ animate = false } = {}) {
   const eventsByView = { upcoming, weekend, archive, saved: events.filter(event => saved.has(event.id)) };
   if (currentView === "weekend") {
     const sunday = saturday + dayMs;
-    ui.weekendDates.textContent = `이번 주말 · ${shortDateFormat.format(saturday)}~${shortDateFormat.format(sunday)}`;
+    const area = region === "all" ? "모든 지역" : region;
+    ui.weekendDates.textContent = `이번 주말 · ${area} · ${shortDateFormat.format(saturday)}~${shortDateFormat.format(sunday)}`;
   }
   const result = eventsByView[currentView].filter(event => {
     if (category !== "all" && !event.tags.includes(category)) return false;
@@ -288,14 +290,9 @@ function render({ animate = false } = {}) {
   ui.count.textContent = `${views[currentView]} ${resultCount}`;
   ui.empty.hidden = result.length > 0;
   if (!result.length) setEmpty(hasFilters);
-  for (const link of ui.viewTabs) {
-    const view = link.dataset.view;
-    const active = view === currentView;
-    link.querySelector(".view-count").textContent = active ? resultCount : `${amountFormat.format(eventsByView[view].length)}건`;
-    if (active) link.setAttribute("aria-current", "page");
-    else link.removeAttribute("aria-current");
-  }
-  for (const note of ui.viewNotes) note.hidden = !note.dataset.viewNote.split(" ").includes(currentView);
+  ui.heading.textContent = currentView === "archive" || currentView === "saved" ? views[currentView] : "행사 일정";
+  ui.pastEventsLink.hidden = currentView === "archive" || (!ui.empty.hidden && ui.emptyAction.dataset.target === "archive");
+  for (const item of ui.viewVisibility) item.hidden = !item.dataset.viewVisible.split(" ").includes(currentView);
   for (const control of ui.controls) control.setAttribute("aria-pressed", String(control.dataset.category === category));
 }
 
@@ -387,8 +384,12 @@ function showDetails(event) {
   trackEventAction("event_detail_open", event.id);
 }
 
+function defaultRegion(view) {
+  return view === "weekend" ? weekendRegion : "all";
+}
+
 function resetFilters() {
-  ui.region.value = "all";
+  ui.region.value = defaultRegion(currentView);
   ui.search.value = "";
   category = "all";
 }
@@ -402,8 +403,10 @@ function isEventBackdrop(event) {
 function changeView(scroll) {
   const matched = Object.keys(hashes).find(view => hashes[view] === location.hash);
   const nextView = matched || "upcoming";
-  if (currentView !== nextView) resetFilters();
-  currentView = nextView;
+  if (currentView !== nextView) {
+    currentView = nextView;
+    resetFilters();
+  }
   render({ animate: true });
   if (scroll && matched) {
     ui.directory.scrollIntoView();
@@ -533,7 +536,7 @@ function setupReportForm() {
   });
 }
 
-const regions = [...new Set(events.map(event => event.region))];
+const regions = [...new Set([weekendRegion, ...events.map(event => event.region)])];
 regions.sort((a, b) => (regionOrder.indexOf(a) + 1 || 999) - (regionOrder.indexOf(b) + 1 || 999) || a.localeCompare(b, "ko"));
 for (const region of regions) ui.region.add(new Option(region, region));
 for (const link of ui.links) link.addEventListener("click", event => {

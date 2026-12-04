@@ -49,7 +49,7 @@ function page({ title, description, path, body, type = "website", hasEventTiming
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#121311">
+  <meta name="theme-color" content="#f4f7fa">
   <title>${label}</title>
   <meta name="description" content="${summary}">
   <link rel="canonical" href="${canonical}">
@@ -67,7 +67,7 @@ function page({ title, description, path, body, type = "website", hasEventTiming
   <header class="site-header">
     <div class="wrap header-inner">
       <a class="wordmark" href="/" aria-label="DAYRAVE 처음으로">
-        <span class="record-mark" aria-hidden="true"></span><span>DAYRAVE<span class="wordmark-period">.</span></span>
+        DAYRAVE.
       </a>
       <a class="text-link" href="/#events">행사 목록</a>
     </div>
